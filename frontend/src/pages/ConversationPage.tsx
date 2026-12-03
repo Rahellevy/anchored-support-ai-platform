@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Button } from '../components/Button'
+import { DayPicker, type DateRange } from 'react-day-picker'
 import { generateConversationSummary } from '../api/conversations'
 import { Badge } from '../components/Badge'
+import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { PageHeader } from '../components/PageHeader'
 import { useAlerts } from '../features/alerts/useAlerts'
@@ -10,15 +11,31 @@ import { FlagDetailsCard } from '../features/conversations/FlagDetailsCard'
 import { Transcript } from '../features/conversations/Transcript'
 import { useConversation } from '../features/conversations/useConversation'
 import styles from '../features/conversations/conversations.module.css'
+import 'react-day-picker/style.css'
 import { formatTimeRange, pluralize } from '../utils/format'
+
+const today: Date = new Date()
+const previousWeek: Date = new Date()
+previousWeek.setDate(today.getDate() - 7)
+
+const initialDate: DateRange = {
+  from: previousWeek,
+  to: today,
+}
 
 /**
  * /therapist/conversations/:conversationId: the original, unedited conversation for review,
  * with the flag details and review actions in the sidebar.
  */
 export function ConversationPage() {
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(initialDate)
+  const [month, setMonth] = useState<Date>(initialDate.from ?? new Date())
+
+  const queryFrom = dateRange?.from && dateRange?.to ? dateRange.from : undefined
+  const queryTo = dateRange?.from && dateRange?.to ? dateRange.to : undefined
+
   const { conversationId = '' } = useParams()
-  const { data: conversation, isPending } = useConversation(conversationId)
+  const { data: conversation, isPending } = useConversation(conversationId, queryFrom, queryTo)
   const { data: allAlerts = [] } = useAlerts()
   const [summary, setSummary] = useState('')
   const [summaryError, setSummaryError] = useState('')
@@ -57,7 +74,8 @@ export function ConversationPage() {
   const mainAlert = alerts.find((alert) => alert.status === 'Open') ?? alerts[0] ?? null
 
   const { messages } = conversation
-  const timeRange = messages.length > 0 ? formatTimeRange(messages[0].sentAt, messages[messages.length - 1].sentAt) : ''
+  const timeRange =
+    messages.length > 0 ? formatTimeRange(messages[0].sentAt, messages[messages.length - 1].sentAt) : ''
 
   return (
     <>
@@ -74,15 +92,37 @@ export function ConversationPage() {
         <Transcript messages={messages} alerts={alerts} />
 
         <aside className={styles.side}>
+          <div className={styles.calendarCard}>
+            <DayPicker
+              mode="range"
+              selected={dateRange}
+              onSelect={setDateRange}
+              month={month}
+              onMonthChange={setMonth}
+            />
+          </div>
+
           <section className={styles.sideCard} aria-labelledby="summary-heading">
-            <div className={styles.sideHead}><h2 id="summary-heading">AI conversation summary</h2></div>
+            <div className={styles.sideHead}>
+              <h2 id="summary-heading">AI conversation summary</h2>
+            </div>
             <p className={styles.auditNote}>Generate a concise, source-grounded overview for therapist review.</p>
             <Button onClick={handleGenerateSummary} disabled={isSummarizing || messages.length === 0}>
               {isSummarizing ? 'Summarizing…' : summary ? 'Regenerate Summary' : 'Generate Summary'}
             </Button>
-            {summaryError && <p role="alert" className={styles.statusLine}>{summaryError}</p>}
-            {summary && <div className={styles.summaryText} aria-live="polite"><Badge tone="pending">AI-generated · Verify against transcript</Badge><p>{summary}</p></div>}
+            {summaryError && (
+              <p role="alert" className={styles.statusLine}>
+                {summaryError}
+              </p>
+            )}
+            {summary && (
+              <div className={styles.summaryText} aria-live="polite">
+                <Badge tone="pending">AI-generated · Verify against transcript</Badge>
+                <p>{summary}</p>
+              </div>
+            )}
           </section>
+
           <FlagDetailsCard alert={mainAlert} conversationId={conversation.id} reviewed={conversation.reviewed} />
 
           <p className={styles.auditNote}>Your viewing of this conversation is recorded in the audit log.</p>

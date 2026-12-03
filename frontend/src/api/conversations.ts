@@ -16,16 +16,25 @@ const ENDPOINTS = {
  * One of the therapist's patients' conversations with all its messages, or null if it doesn't exist
  * (the backend also answers 404 for a conversation that belongs to another therapist's patient).
  */
-export async function getConversation(conversationId: string): Promise<ConversationDetail | null> {
+export async function getConversation(conversationId: string, startDate?: Date, endDate?: Date): Promise<ConversationDetail | null> {
   if (USE_MOCKS) {
     await simulateNetwork()
     const conversation = mockConversations.find((c) => c.id === conversationId)
     return conversation ? structuredClone(conversation) : null
   }
   try {
-    const { data } = await httpClient.get<ConversationDetail>(ENDPOINTS.CONVERSATION(conversationId))
+    const { data } = await httpClient.get<ConversationDetail>(
+        ENDPOINTS.CONVERSATION(conversationId),
+        {
+          params: {
+            startDate: startDate?.toISOString(),
+            endDate: endDate?.toISOString(),
+          },
+        }
+    )
     return data
   } catch (error) {
+    console.error(error)
     if (isAxiosError(error) && error.response?.status === 404) return null
     throw error
   }
