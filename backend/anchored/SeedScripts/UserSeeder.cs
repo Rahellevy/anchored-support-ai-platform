@@ -8,99 +8,98 @@ using ILogger = Serilog.ILogger;
 namespace anchored.SeedScripts;
 
 /// <summary>
-/// Development seed data: roles, the three main accounts from config (Seed:Admin/Therapist/Patient),
-/// and extra test accounts. Safe to run on every startup: existing users and profiles are left alone.
+/// Seeds only the three fictional local demo accounts configured under Seed.
+/// No additional synthetic users are created.
 /// </summary>
 public static class UserSeeder
 {
     private static readonly ILogger s_log = Log.ForContext(typeof(UserSeeder));
 
-    /// <summary>Used for every extra test account unless Seed:TestUsersPassword is set.</summary>
-    private const string DefaultTestPassword = "Anchor3dTest!";
-
-    /// <summary>An extra test account. Patients name their therapist by email (null = unassigned).</summary>
-    private record TestUser(string Email, string FirstName, string LastName, string Role, string? TherapistEmail = null);
-
-    // The main therapist (Seed:Therapist:Email) is "main"; it's resolved from config at runtime.
-    private const string MainTherapist = "main";
-
-    private static readonly TestUser[] TestUsers =
-    [
-        // Admin
-        new("sam.patel@anchored.com", "Sam", "Patel", Roles.Admin),
-
-        // Therapists (listed before patients so they exist when patients are assigned)
-        new("alex.kim@anchored.com", "Alex", "Kim", Roles.Therapist),
-        new("priya.shah@anchored.com", "Priya", "Shah", Roles.Therapist),
-        new("daniel.ortiz@anchored.com", "Daniel", "Ortiz", Roles.Therapist),
-
-        // Patients: spread across therapists, two unassigned for testing the Users page
-        new("sam.rivera@anchored.com", "Sam", "Rivera", Roles.Patient, MainTherapist),
-        new("priya.nair@anchored.com", "Priya", "Nair", Roles.Patient, MainTherapist),
-        new("marcus.lee@anchored.com", "Marcus", "Lee", Roles.Patient, MainTherapist),
-        new("elena.torres@anchored.com", "Elena", "Torres", Roles.Patient, "alex.kim@anchored.com"),
-        new("casey.morgan@anchored.com", "Casey", "Morgan", Roles.Patient, "alex.kim@anchored.com"),
-        new("taylor.brooks@anchored.com", "Taylor", "Brooks", Roles.Patient, "priya.shah@anchored.com"),
-        new("jamie.park@anchored.com", "Jamie", "Park", Roles.Patient),
-        new("avery.quinn@anchored.com", "Avery", "Quinn", Roles.Patient),
-    ];
-
     public static async Task SeedAsync(IServiceProvider services)
     {
-        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+        s_log.Information("Seeding the three fictional demo accounts");
 
-        // Always create ALL roles before trying to create the seed administrator.
+        var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
+        var config = services.GetRequiredService<IConfiguration>();
+        var users = services.GetRequiredService<UserManager<AppUser>>();
+        var db = services.GetRequiredService<AppDbContext>();
+
         foreach (var role in Roles.All)
         {
-            if (await roleManager.RoleExistsAsync(role))
-                continue;
-
-            var result = await roleManager.CreateAsync(new IdentityRole(role));
-            if (!result.Succeeded)
-                throw new InvalidOperationException(
-                    $"Creating role '{role}' failed: " +
-                    string.Join("; ", result.Errors.Select(e => e.Description)));
+            if (!await roles.RoleExistsAsync(role))
+            {
+                var result = await roles.CreateAsync(new IdentityRole(role));
+                if (!result.Succeeded)
+                    throw new InvalidOperationException("Could not create role " + role + ": " +
+                        string.Join("; ", result.Errors.Select(e => e.Description)));
+            }
         }
 
-        var config = services.GetRequiredService<IConfiguration>();
-        var adminEmail = config["SeedAdmin:Email"]?.Trim();
-        var adminPassword = config["SeedAdmin:Password"];
+        var admin = await AddDemoUserAsync(Roles.Admin, config, users);
+        var therapist = await AddDemoUserAsync(Roles.Therapist, config, users);
+        var patient = await AddDemoUserAsync(Roles.Patient, config, users);
 
-        // No seed-admin credentials? The roles are still available for registration.
-        if (string.IsNullOrWhiteSpace(adminEmail) ||
-            string.IsNullOrWhiteSpace(adminPassword))
-            return;
+        await EnsureProfileAsync(db, admin.Id, Roles.Admin, null);
+        await EnsureProfileAsync(db, therapist.Id, Roles.Therapist, null);
+        await EnsureProfileAsync(db, patient.Id, Roles.Patient, therapist.Id);
+        await db.SaveChangesAsync();
 
-        var userManager = services.GetRequiredService<UserManager<AppUser>>();
-        var existing = await userManager.FindByEmailAsync(adminEmail);
-        if (existing is not null)
+        s_log.Information("Fictional admin, therapist, and patient demo accounts are ready");
+    }
+
+    private static async Task<AppUser> AddDemoUserAsync(
+        string role,
+        IConfiguration config,
+        UserManager<AppUser> users)
+    {
+        var email = config[$"Seed:{role}:Email"];
+        var password = config[$"Seed:{role}:Password"];
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            throw new InvalidOperationException($"Seed:{role}:Email and Seed:{role}:Password must be configured.");
+
+        var names = role switch
         {
-            // Never silently promote an existing patient/therapist just because
-            // its email happens to match the configured seed-admin email.
-            if (!await userManager.IsInRoleAsync(existing, Roles.Admin))
-                throw new InvalidOperationException(
-                    "Seed admin email is already registered to a non-admin account.");
-            return;
-        }
-
-        var admin = new AppUser
-        {
-            UserName = adminEmail,
-            Email = adminEmail,
-            FirstName = "Admin",
-            LastName = "Account"
+            Roles.Admin => (First: "Riley", Last: "Chen"),
+            Roles.Therapist => (First: "Morgan", Last: "Hale"),
+            Roles.Patient => (First: "Jordan", Last: "Avery"),
+            _ => throw new InvalidOperationException($"Unknown demo role: {role}")
         };
 
-        var created = await userManager.CreateAsync(admin, adminPassword);
-        if (!created.Succeeded)
-            throw new InvalidOperationException(
-                "Creating seed admin failed: " +
-                string.Join("; ", created.Errors.Select(e => e.Description)));
+        var user = await users.FindByEmailAsync(email);
+        if (user is null)
+        {
+            user = new AppUser
+            {
+                UserName = email,
+                Email = email,
+                FirstName = names.First,
+                LastName = names.Last
+            };
 
-        var assigned = await userManager.AddToRoleAsync(admin, Roles.Admin);
-        if (!assigned.Succeeded)
-            throw new InvalidOperationException(
-                "Assigning Admin role failed: " +
-                string.Join("; ", assigned.Errors.Select(e => e.Description)));
+            var created = await users.CreateAsync(user, password);
+            if (!created.Succeeded)
+                throw new InvalidOperationException($"Seeding demo account {email} failed: " +
+                    string.Join("; ", created.Errors.Select(e => e.Description)));
+        }
+
+        if (!await users.IsInRoleAsync(user, role))
+        {
+            var added = await users.AddToRoleAsync(user, role);
+            if (!added.Succeeded)
+                throw new InvalidOperationException($"Could not assign role {role} to {email}: " +
+                    string.Join("; ", added.Errors.Select(e => e.Description)));
+        }
+
+        return user;
+    }
+
+    private static async Task EnsureProfileAsync(AppDbContext db, string userId, string role, string? therapistId)
+    {
+        if (role == Roles.Admin && !await db.AdminProfiles.AnyAsync(a => a.UserId == userId))
+            db.AdminProfiles.Add(new AdminProfile { UserId = userId });
+        else if (role == Roles.Therapist && !await db.TherapistProfiles.AnyAsync(t => t.UserId == userId))
+            db.TherapistProfiles.Add(new TherapistProfile { UserId = userId });
+        else if (role == Roles.Patient && !await db.PatientProfiles.AnyAsync(p => p.UserId == userId))
+            db.PatientProfiles.Add(new PatientProfile { UserId = userId, AssignedTherapistId = therapistId });
     }
 }

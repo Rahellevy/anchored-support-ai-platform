@@ -1,15 +1,11 @@
 import { HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr'
-import { USE_MOCKS } from '../../api/mockMode'
-import { mockAddMessage } from '../../mocks/patientChat'
-import { simulateNetwork } from '../../mocks/simulateNetwork'
 import type { ChatMessage } from '../../types/conversation'
 
 /**
  * Live chat over SignalR (the backend's ChatHub at /hubs/chat).
  *
- * useChat talks to this small interface instead of SignalR directly, so mock mode can swap in a
- * fake that works without a backend. Both send messages the same way the real hub does:
- * every saved message (yours and the AI's) arrives through onMessage.
+ * Chat is always transported through the authenticated SignalR hub. Demo accounts are
+ * fictional seeded users, but chat messages and AI replies are persisted by the backend.
  */
 export interface ChatTransport {
   /** Connect if needed, then subscribe this tab to one conversation's messages. */
@@ -62,24 +58,4 @@ const signalRTransport: ChatTransport = {
   },
 }
 
-// ---------- Mock: no backend ----------
-
-const mockListeners = new Set<(message: ChatMessage) => void>()
-const emit = (message: ChatMessage) => mockListeners.forEach((listener) => listener(message))
-
-const mockTransport: ChatTransport = {
-  async join() {},
-  async send(conversationId, content) {
-    await simulateNetwork(150)
-    emit(mockAddMessage(conversationId, 'Patient', content))
-    await simulateNetwork(700)
-    emit(mockAddMessage(conversationId, 'Assistant', 'Proof of concept: replies are not connected to the AI yet.'))
-  },
-  onMessage(listener) {
-    mockListeners.add(listener)
-    return () => mockListeners.delete(listener)
-  },
-  onReconnected: () => () => {},
-}
-
-export const chatTransport: ChatTransport = USE_MOCKS ? mockTransport : signalRTransport
+export const chatTransport: ChatTransport = signalRTransport

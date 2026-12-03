@@ -15,13 +15,20 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
+// Setup Logger
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Information()
+    .WriteTo.Console()
+    .WriteTo.File("logs/anchored-log-.txt", rollingInterval: RollingInterval.Day)
+    .Enrich.FromLogContext()
+    .CreateLogger();
+
+try
 {
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("Default"),
-        npgsql => npgsql.UseVector()
-    );
-});
+    Log.Information("Starting Anchored Clinician AI app...");
+
+    // Redirect standard .NET internal logs through Serilog
+    builder.Host.UseSerilog();
 
     // Shared infrastructure
     builder.Services.AddDbContext<AppDbContext>(options =>
@@ -32,28 +39,67 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         );
     });
 
-builder.Services.AddSignalR();
-builder.Services.AddHealthChecks();
-builder.Services.AddProblemDetails();
-builder.Services.ConfigureHttpJsonOptions(o =>
-{
-    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
-});
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Anchored Support Services - Clinician AI");
 
-builder.Services.AddAuthFeature();
+
+    builder.Services.AddSignalR()
+        .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));;
+    builder.Services.AddHealthChecks();
+    builder.Services.AddProblemDetails();
+    builder.Services.ConfigureHttpJsonOptions(o =>
+    {
+        o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
+    builder.Services.AddOptions<OpenAiOptions>()
+        .BindConfiguration(OpenAiOptions.Section)
+        .ValidateDataAnnotations()
+        .ValidateOnStart();
+
+    builder.Services.AddOptions<AiPricingOptions>()
+        .BindConfiguration(AiPricingOptions.Section);
+
+    builder.Services.AddScoped<AiUsageRecorder>();
+
+    //Features:
+    builder.Services.AddAuthFeature();
+    builder.Services.AddChatFeature();
+    builder.Services.AddRedFlagsFeature();
+    builder.Services.AddKnowledgeBaseFeature();
 
     var app = builder.Build();
 
-// Development POC only: create/apply EF migrations and seed all Identity roles.
-// Production deployment should apply reviewed migrations separately.
-if (app.Environment.IsDevelopment())
-    await app.MigrateAndSeedAsync();
+    app.UseSerilogRequestLogging();
 
-app.UseExceptionHandler();
-app.UseAuthentication();
-app.UseAuthorization();
+    app.UseExceptionHandler(); // unhandled exceptions -> 500 ProblemDetails
+    app.UseAuthentication();
+    app.UseAuthorization();
 
-var api = app.MapGroup("/api");
-api.MapAuthEndpoints();
+    if (app.Environment.IsDevelopment())
+    {
+        await app.MigrateAndSeedAsync();
+    }
 
-app.Run();
+    // Endpoints:
+    var api = app.MapGroup("/api");
+    api.MapAuthEndpoints();
+    api.MapPatientEndpoints();
+    api.MapTherapistEndpoints();
+    api.MapAdminEndpoints();
+    api.MapAdminAccountEndpoints();
+
+    app.MapHub<ChatHub>("/hubs/chat");
+    app.MapHealthChecks("/health").ShortCircuit();
+
+    app.Run();
+
+}
+catch (Exception ex) when (ex is not HostAbortedException)
+{
+    Log.Error(ex, "Host terminated unexpectedly");
+}
+finally
+{
+    Log.CloseAndFlush();
+}

@@ -1,4 +1,5 @@
 using anchored.Data;
+using anchored.DTOs.RedFlags;
 using anchored.Models;
 using anchored.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -26,7 +27,7 @@ public class ChatHub(AppDbContext db, IChatResponder responder, RedFlagMatcher r
         if (content.Length is 0 or > 4000) throw new HubException("Message must be 1-4000 characters.");
 
         var conversation = await GetOwnedConversationAsync(conversationId);
-        
+
         // Save the patient's message, then broadcast it
         var message = new Message
             { ConversationId = conversationId, Sender = MessageSender.Patient, Content = content };
@@ -34,9 +35,20 @@ public class ChatHub(AppDbContext db, IChatResponder responder, RedFlagMatcher r
         conversation.LastMessageAt = message.SentAt;
         await db.SaveChangesAsync();
         await Clients.Group(GroupName(conversationId)).SendAsync("ReceiveMessage", MessageDto.From(message));
-        
+
         // Red flags: store hits as alerts for the assigned therapist
-        var matches = await redFlagMatcher.FindMatchesAsync(message.Content, Context.ConnectionAborted);
+        IReadOnlyList<RedFlagMatch> matches = [];
+        try
+        {
+            matches = await redFlagMatcher.FindMatchesAsync(message.Content, Context.ConnectionAborted);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Preserve the patient's message and allow the actual chat response to proceed,
+            // but log the detection failure rather than pretending an AI check succeeded.
+            s_log.Error(ex, "Red-flag analysis failed for conversation {ConversationId}", conversationId);
+        }
+
         foreach (var match in matches)
         {
             var open = await db.Alerts.FirstOrDefaultAsync(a =>
@@ -52,24 +64,25 @@ public class ChatHub(AppDbContext db, IChatResponder responder, RedFlagMatcher r
                 });
             }
         }
-        
+
         // Saved before the AI call, so alerts survive even if that call fails
         if (matches.Count > 0)
             await db.SaveChangesAsync();
 
-        // Save and broadcast the AI reply (a fixed fallback if OpenAI fails, so the patient isn't left waiting)
-        string replyText;
+        // Never write a fabricated assistant reply when the real provider fails. The patient's
+        // message remains saved; the client receives an error and can retry after configuration
+        // or provider availability is restored.
+        AiReply response;
         try
         {
-            var response = await responder.ReplyAsync(conversationId, Context.ConnectionAborted);
-            replyText = response.Text;
+            response = await responder.ReplyAsync(conversationId, Context.ConnectionAborted);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             s_log.Error(ex, "AI reply failed for conversation {ConversationId}", conversationId);
-            replyText = "I'm having trouble responding right now. Please try again in a moment.";
+            throw new HubException("The AI service could not generate a response. Your message was saved; please try again.");
         }
-        var reply = new Message { ConversationId = conversationId, Sender = MessageSender.Assistant, Content = replyText };
+        var reply = new Message { ConversationId = conversationId, Sender = MessageSender.Assistant, Content = response.Text };
         db.Messages.Add(reply);
         conversation.LastMessageAt = reply.SentAt;
         await db.SaveChangesAsync();

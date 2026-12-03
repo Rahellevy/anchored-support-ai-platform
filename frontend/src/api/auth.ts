@@ -6,9 +6,7 @@ import { USE_MOCKS as MOCK_AUTH } from './mockMode'
 /**
  * Calls to the backend's /api/auth endpoints.
  *
- * Mock mode: set VITE_MOCK_AUTH=true in .env.development.local to sign in without a backend.
- * Any email/password works; emails starting with "admin" or "patient" get that role,
- * everything else signs in as a Therapist. Never enable this outside local development.
+ * Demo accounts are real seeded Identity accounts. Login always goes through the backend.
  */
 const MOCK_KEY = 'mockSignedInEmail'
 
