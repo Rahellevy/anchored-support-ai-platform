@@ -3,6 +3,7 @@ using anchored.Data;
 using anchored.DTOs;
 using anchored.Models;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MatchType = anchored.Models.MatchType;
 using OpenAI.Chat;
@@ -98,21 +99,33 @@ public static class TherapistEndpoints
         return TypedResults.Ok();
     }
 
-    public static async Task<Results<Ok<ConversationDetailDto>, NotFound>> GetConversation(Guid conversationId, ClaimsPrincipal user, AppDbContext db, CancellationToken ct)
-    {
-        var therapistId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (therapistId is null) return TypedResults.NotFound();
-
-        var conversation = await db.Conversations
-            .Where(c => c.Id == conversationId &&
-                        db.PatientProfiles.Any(p => p.UserId == c.PatientId && p.AssignedTherapistId == therapistId))
-            .Select(c => new ConversationDetailDto(c.Id, c.PatientId, c.Patient.FirstName + " " + c.Patient.LastName,
-                c.Messages.OrderBy(m => m.SentAt)
-                    .Select(m => new MessageDto(m.Id, m.ConversationId, m.Sender, m.Content, m.SentAt)).ToList(),
-                c.LastReviewedAt != null && c.LastReviewedAt >= c.LastMessageAt, "")).SingleOrDefaultAsync(ct);
-
-        return conversation is null ? TypedResults.NotFound() : TypedResults.Ok(conversation);
-    }
+    public static async Task<Results<Ok<ConversationDetailDto>, NotFound>> GetConversation(
+             Guid conversationId,
+             ClaimsPrincipal user, 
+             AppDbContext db, 
+             CancellationToken ct,
+             [FromQuery(Name = "startDate")] DateTimeOffset? startDate,
+             [FromQuery(Name = "endDate")] DateTimeOffset? endDate
+         )
+         {
+             var now = DateTimeOffset.UtcNow;
+             endDate ??= now;
+             startDate ??= now.AddDays(-7);
+             
+             var therapistId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+             if (therapistId is null) return TypedResults.NotFound();
+     
+             var conversation = await db.Conversations
+                 .Where(c => c.Id == conversationId &&
+                             db.PatientProfiles.Any(p => p.UserId == c.PatientId && p.AssignedTherapistId == therapistId))
+                 .Select(c => new ConversationDetailDto(c.Id, c.PatientId, c.Patient.FirstName + " " + c.Patient.LastName,
+                     c.Messages.OrderBy(m => m.SentAt)
+                         .Where(m => m.SentAt >= startDate && m.SentAt <= endDate)
+                         .Select(m => new MessageDto(m.Id, m.ConversationId, m.Sender, m.Content, m.SentAt)).ToList(),
+                     c.LastReviewedAt != null && c.LastReviewedAt >= c.LastMessageAt, "")).SingleOrDefaultAsync(ct);
+     
+             return conversation is null ? TypedResults.NotFound() : TypedResults.Ok(conversation);
+         }
 
     public static async Task<Results<Ok<ConversationSummaryDto>, NotFound, BadRequest>> GenerateConversationSummary(
         Guid conversationId, ClaimsPrincipal user, AppDbContext db, ChatClient client, IOptions<OpenAiOptions> options, CancellationToken ct)
