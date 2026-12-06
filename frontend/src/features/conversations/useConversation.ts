@@ -21,15 +21,15 @@ export function useConversation(conversationId: string, startDate?: Date, endDat
   })
 }
 
-/** Marks the conversation reviewed; the dashboard's review status updates too. */
+/** Marks the conversation reviewed; the dashboard and the patient's conversation list update too. */
 export function useMarkConversationReviewed(conversationId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => markConversationReviewed(conversationId),
     onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: conversationKeys.allForId(conversationId) }),
-        queryClient.invalidateQueries({ queryKey: patientKeys.mine }),
-      ]),
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: conversationKeys.allForId(conversationId) }),
+          queryClient.invalidateQueries({ queryKey: patientKeys.all }), // dashboard + the patient's conversation list
+        ]),
   })
 }

@@ -53,19 +53,24 @@ export function ConversationPage() {
     }
   }
 
-  const backLink = (
-    <Link to="/therapist" className={styles.backLink}>
-      ← Your patients
-    </Link>
+  // Back to this patient's conversations (or the dashboard until the conversation has loaded)
+  const backLink = conversation ? (
+      <Link to={`/therapist/patients/${conversation.patientId}`} className={styles.backLink}>
+        ← {conversation.patientName}'s conversations
+      </Link>
+  ) : (
+      <Link to="/therapist" className={styles.backLink}>
+        ← Your patients
+      </Link>
   )
 
   if (isPending) return <p>Loading conversation…</p>
   if (!conversation) {
     return (
-      <>
-        {backLink}
-        <Card>That conversation could not be found.</Card>
-      </>
+        <>
+          {backLink}
+          <Card>That conversation could not be found.</Card>
+        </>
     )
   }
 
@@ -75,59 +80,59 @@ export function ConversationPage() {
 
   const { messages } = conversation
   const timeRange =
-    messages.length > 0 ? formatTimeRange(messages[0].sentAt, messages[messages.length - 1].sentAt) : ''
+      messages.length > 0 ? formatTimeRange(messages[0].sentAt, messages[messages.length - 1].sentAt) : ''
 
   return (
-    <>
-      <title>{`Conversation – ${conversation.patientName} · Anchored Clinician Portal`}</title>
+      <>
+        <title>{`Conversation – ${conversation.patientName} · Anchored Clinician Portal`}</title>
 
-      {backLink}
-      <PageHeader
-        eyebrow="Original conversation · Unedited"
-        title={timeRange}
-        description={`${conversation.patientName} (synthetic) · ${pluralize(messages.length, 'message')} · Stored exactly as exchanged`}
-      />
+        {backLink}
+        <PageHeader
+            eyebrow="Original conversation · Unedited"
+            title={timeRange}
+            description={`${conversation.patientName} (synthetic) · ${pluralize(messages.length, 'message')} · Stored exactly as exchanged`}
+        />
 
-      <div className={styles.layout}>
-        <Transcript messages={messages} alerts={alerts} />
+        <div className={styles.layout}>
+          <Transcript messages={messages} alerts={alerts} />
 
-        <aside className={styles.side}>
-          <div className={styles.calendarCard}>
-            <DayPicker
-              mode="range"
-              selected={dateRange}
-              onSelect={setDateRange}
-              month={month}
-              onMonthChange={setMonth}
-            />
-          </div>
-
-          <section className={styles.sideCard} aria-labelledby="summary-heading">
-            <div className={styles.sideHead}>
-              <h2 id="summary-heading">AI conversation summary</h2>
+          <aside className={styles.side}>
+            <div className={styles.calendarCard}>
+              <DayPicker
+                  mode="range"
+                  selected={dateRange}
+                  onSelect={setDateRange}
+                  month={month}
+                  onMonthChange={setMonth}
+              />
             </div>
-            <p className={styles.auditNote}>Generate a concise, source-grounded overview for therapist review.</p>
-            <Button onClick={handleGenerateSummary} disabled={isSummarizing || messages.length === 0}>
-              {isSummarizing ? 'Summarizing…' : summary ? 'Regenerate Summary' : 'Generate Summary'}
-            </Button>
-            {summaryError && (
-              <p role="alert" className={styles.statusLine}>
-                {summaryError}
-              </p>
-            )}
-            {summary && (
-              <div className={styles.summaryText} aria-live="polite">
-                <Badge tone="pending">AI-generated · Verify against transcript</Badge>
-                <p>{summary}</p>
+
+            <section className={styles.sideCard} aria-labelledby="summary-heading">
+              <div className={styles.sideHead}>
+                <h2 id="summary-heading">AI conversation summary</h2>
               </div>
-            )}
-          </section>
+              <p className={styles.auditNote}>Generate a concise, source-grounded overview for therapist review.</p>
+              <Button onClick={handleGenerateSummary} disabled={isSummarizing || messages.length === 0}>
+                {isSummarizing ? 'Summarizing…' : summary ? 'Regenerate Summary' : 'Generate Summary'}
+              </Button>
+              {summaryError && (
+                  <p role="alert" className={styles.statusLine}>
+                    {summaryError}
+                  </p>
+              )}
+              {summary && (
+                  <div className={styles.summaryText} aria-live="polite">
+                    <Badge tone="pending">AI-generated · Verify against transcript</Badge>
+                    <p>{summary}</p>
+                  </div>
+              )}
+            </section>
 
-          <FlagDetailsCard alert={mainAlert} conversationId={conversation.id} reviewed={conversation.reviewed} />
+            <FlagDetailsCard alert={mainAlert} conversationId={conversation.id} reviewed={conversation.reviewed} />
 
-          <p className={styles.auditNote}>Your viewing of this conversation is recorded in the audit log.</p>
-        </aside>
-      </div>
-    </>
+            <p className={styles.auditNote}>Your viewing of this conversation is recorded in the audit log.</p>
+          </aside>
+        </div>
+      </>
   )
 }

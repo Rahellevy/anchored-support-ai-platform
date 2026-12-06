@@ -4,7 +4,6 @@ using anchored.DTOs;
 using anchored.Models;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Serilog;
 using ILogger = Serilog.ILogger;
 
@@ -20,8 +19,8 @@ public static class ChatEndpoints
             .RequireAuthorization(p => p.RequireRole(Roles.Patient));
         
         group.MapGet("/conversations/{conversationId:guid}/messages", GetMessages);
-        group.MapGet("/conversations/mine", GetConversation);
-        group.MapPost("/conversations/", StartConversation);
+        group.MapGet("/conversations", ListConversations);
+        group.MapPost("/conversations", StartConversation);
         group.MapPost("/disclosures/{type}/accept", AcceptDisclosure);
         group.MapGet("/disclosures/{type}", GetDisclosure);
         group.MapGet("me/therapist", GetTherapist);
@@ -70,6 +69,7 @@ public static class ChatEndpoints
             );
     }
 
+    /// <summary>Creates a new conversation. A patient can have any number of them.</summary>
     private static async Task<Results<Ok<ConversationRef>, UnauthorizedHttpResult, BadRequest<string>>> StartConversation(AppDbContext db, ClaimsPrincipal user)
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -92,31 +92,16 @@ public static class ChatEndpoints
             return TypedResults.BadRequest("First use disclosure has not been acknowledged");
         }
 
-        var existingConvo = await db.Conversations.FirstOrDefaultAsync(c => c.PatientId == userId);
-        if (existingConvo is not null)
-        {
-            s_log.Information("Conversation already exists with id {Id}", existingConvo.Id);
-            return TypedResults.Ok(new ConversationRef(existingConvo.Id));
-        }
-
         var newConversation = new Conversation { PatientId = userId };
         db.Conversations.Add(newConversation);
+        await db.SaveChangesAsync();
 
-        try
-        {
-            await db.SaveChangesAsync();
-            s_log.Information("Conversation created with id {Id}", newConversation.Id);
-            return TypedResults.Ok(new ConversationRef(newConversation.Id));
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            db.ChangeTracker.Clear();
-            var existing = await db.Conversations.FirstAsync(c => c.PatientId == userId);
-            return TypedResults.Ok(new ConversationRef(existing.Id));
-        }
+        s_log.Information("Conversation created with id {Id}", newConversation.Id);
+        return TypedResults.Ok(new ConversationRef(newConversation.Id));
     }
 
-    private static async Task<Results<Ok<ConversationRef>, UnauthorizedHttpResult, BadRequest<string>, NotFound>> GetConversation(
+    /// <summary>The patient's conversations, most recent first. An empty list means none yet.</summary>
+    private static async Task<Results<Ok<List<ConversationListItemDto>>, UnauthorizedHttpResult>> ListConversations(
         AppDbContext db, ClaimsPrincipal user)
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -125,26 +110,13 @@ public static class ChatEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var patientProfile = await db.PatientProfiles
-            .Include(p => p.FirstUseDisclosureAck)
-            .SingleOrDefaultAsync(p => p.UserId == userId);
+        var conversations = await db.Conversations
+            .Where(c => c.PatientId == userId)
+            .OrderByDescending(c => c.LastMessageAt)
+            .Select(c => new ConversationListItemDto(c.Id, c.StartedAt, c.LastMessageAt))
+            .ToListAsync();
 
-        if (patientProfile is null)
-        {
-            return TypedResults.BadRequest("Error attempting to find patient profile");
-        }
-
-        if (patientProfile.FirstUseDisclosureAck is null)
-        {
-            return TypedResults.BadRequest("First use disclosure has not been acknowledged");
-        }
-
-        var existingConvo = await db.Conversations.FirstOrDefaultAsync(c => c.PatientId == userId);
-        if (existingConvo is not null)
-        {
-            return TypedResults.Ok(new ConversationRef(existingConvo.Id));
-        }
-        return TypedResults.NotFound();
+        return TypedResults.Ok(conversations);
     }
 
     private static async Task<Results<Ok, UnauthorizedHttpResult, BadRequest<string>>> AcceptDisclosure(string type, AppDbContext db, ClaimsPrincipal user)

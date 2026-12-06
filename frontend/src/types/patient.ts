@@ -1,6 +1,7 @@
 /**
  * One row of the therapist dashboard. Same shape as the backend's PatientSummaryDto (DTOs/ProfileDtos.cs).
- * Each patient has one ongoing conversation.
+ * Totals are across all of the patient's conversations; the conversations themselves are listed
+ * on /therapist/patients/:patientId.
  */
 export interface Patient {
   id: string
@@ -12,9 +13,7 @@ export interface Patient {
   /** Open (unacknowledged) alerts by severity. */
   highFlags: number
   medFlags: number
-  /** True when there are messages newer than the last review. */
+  /** True when any conversation has patient messages newer than its last review. */
   needsReview: boolean
   lastReviewedAt: string | null
-  /** Where the dashboard's "Open" button goes; null if the patient has never chatted. */
-  conversationId: string | null
 }

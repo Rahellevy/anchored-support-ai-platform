@@ -1,40 +1,33 @@
 import { isAxiosError } from 'axios'
-import { mockGetMessages, mockGetMyConversation, mockStartMyConversation } from '../mocks/patientChat'
+import { mockGetMessages, mockListMyConversations, mockStartConversation } from '../mocks/patientChat'
 import { simulateNetwork } from '../mocks/simulateNetwork'
-import type { ChatMessage } from '../types/conversation'
+import type { ChatMessage, ConversationListItem } from '../types/conversation'
 import { httpClient } from './client'
 import { USE_MOCKS } from './mockMode'
 
 /**
- * The signed-in patient's conversation. Each patient has exactly ONE ongoing conversation.
+ * The signed-in patient's conversations. A patient can have any number of them.
  * Sending messages is NOT here: that goes through the SignalR hub (features/chat/chatTransport.ts).
  */
 
-/** GET /api/patients/conversations/mine → { id }, or null (404) if the patient has never chatted. */
-export const getMyConversation = async (): Promise<{ id: string } | null> => {
+/** GET /api/patients/conversations → most recent first; empty if the patient has never chatted. */
+export const listMyConversations = async (): Promise<ConversationListItem[]> => {
   if (USE_MOCKS) {
     await simulateNetwork()
-    return mockGetMyConversation()
+    return mockListMyConversations()
   }
-  try {
-    const { data } = await httpClient.get<{ id: string }>('/patients/conversations/mine')
-    return data
-  } catch (error) {
-    if (isAxiosError(error) && error.response?.status === 404) return null
-    throw error
-  }
+  const { data } = await httpClient.get<ConversationListItem[]>('/patients/conversations')
+  return data
 }
 
 /**
- * POST /api/patients/conversations → { id }. Creates the patient's conversation.
- * The backend should make this safe to repeat: if one already exists, return it instead of
- * creating a second (a unique index on Conversations.PatientId guarantees it).
+ * POST /api/patients/conversations → { id }. Always creates a new conversation.
  * `firstName` is only used by the mock greeting.
  */
-export const startMyConversation = async (firstName: string): Promise<{ id: string }> => {
+export const startConversation = async (firstName: string): Promise<{ id: string }> => {
   if (USE_MOCKS) {
     await simulateNetwork()
-    return mockStartMyConversation(firstName)
+    return mockStartConversation(firstName)
   }
   const { data } = await httpClient.post<{ id: string }>('/patients/conversations')
   return data
@@ -48,7 +41,6 @@ export const getMessages = async (conversationId: string): Promise<ChatMessage[]
     if (!messages) throw new Error('Conversation not found.')
     return messages
   }
-  // TODO: page this (?limit=50&before=...) — a single ongoing conversation keeps growing
   const { data } = await httpClient.get<ChatMessage[]>(`/patients/conversations/${conversationId}/messages`)
   return data
 }

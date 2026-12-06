@@ -309,7 +309,9 @@ public static class AdminEndpoints
             roles.GetValueOrDefault(Roles.Admin));
 
         var conversations = new ConversationsSum(
-            await db.Conversations.CountAsync(c => c.LastMessageAt >= weekStart, ct),
+            // Patients who chatted, not conversations: a patient can now have several
+            await db.Conversations.Where(c => c.LastMessageAt >= weekStart)
+                .Select(c => c.PatientId).Distinct().CountAsync(ct),
             await db.Messages.CountAsync(m => m.Sender == MessageSender.Patient && m.SentAt >= weekStart, ct)
             );
 

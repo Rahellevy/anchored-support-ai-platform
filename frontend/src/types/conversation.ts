@@ -11,6 +11,31 @@ export interface ChatMessage {
   sentAt: string
 }
 
+/** One row of the patient's own conversation list (the backend's ConversationListItemDto). */
+export interface ConversationListItem {
+  id: string
+  startedAt: string
+  lastMessageAt: string
+}
+
+/** One row of a patient's conversation list on the therapist side (the backend's PatientConversationDto). */
+export interface PatientConversation {
+  id: string
+  startedAt: string
+  lastMessageAt: string
+  messageCount: number
+  openAlerts: number
+  /** True when the patient wrote something after the last review. */
+  needsReview: boolean
+}
+
+/** GET /api/therapists/patients/{patientId}/conversations (the backend's PatientConversationsResponse). */
+export interface PatientConversations {
+  patientId: string
+  patientName: string
+  conversations: PatientConversation[]
+}
+
 /** A conversation as a therapist reviews it (the backend's ConversationDetailDto). */
 export interface ConversationDetail {
   id: string
