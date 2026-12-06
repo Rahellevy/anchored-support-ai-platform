@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getMyPatients, getPatientConversations } from '../../api/patients'
+import { getMyPatients, getPatientConversations } from '../api/patients.ts'
 
 export const patientKeys = {
   /** Prefix for everything below: invalidate it to refresh all patient screens. */

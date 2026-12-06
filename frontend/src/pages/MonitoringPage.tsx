@@ -6,7 +6,7 @@ import {
   SummaryCards,
   SystemStatusCard,
 } from '../features/monitoring/MonitoringCards'
-import { useMonitoringSummary } from '../features/monitoring/useMonitoring'
+import { useMonitoringSummary } from '../hooks/useMonitoring.ts'
 import styles from '../features/monitoring/monitoring.module.css'
 
 /** /admin/monitoring: system health, activity and AI spending. Counts only, never conversation content. */

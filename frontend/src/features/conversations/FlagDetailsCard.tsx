@@ -5,8 +5,8 @@ import { SeverityBadge } from '../../components/SeverityBadge'
 import type { Alert } from '../../types/alerts'
 import { formatDayTime, pluralize } from '../../utils/format'
 import { detectedByLabel } from '../alerts/labels'
-import { useAcknowledgeAlert } from '../alerts/useAlerts'
-import { useMarkConversationReviewed } from './useConversation'
+import { useAcknowledgeAlert } from '../../hooks/useAlerts.ts'
+import { useMarkConversationReviewed } from '../../hooks/useConversation.ts'
 import styles from './conversations.module.css'
 
 /**

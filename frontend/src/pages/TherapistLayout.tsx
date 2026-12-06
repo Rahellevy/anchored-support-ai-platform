@@ -1,5 +1,5 @@
 import { PortalLayout } from '../components/PortalLayout'
-import { useOpenAlertCount } from '../features/alerts/useAlerts'
+import { useOpenAlertCount } from '../hooks/useAlerts.ts'
 
 /** Frame for every /therapist page: header (with open-alert count) + banner. Pages render inside. */
 export function TherapistLayout() {

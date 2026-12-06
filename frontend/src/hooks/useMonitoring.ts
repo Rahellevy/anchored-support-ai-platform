@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getMonitoringSummary } from '../../api/monitoring'
+import { getMonitoringSummary } from '../api/monitoring.ts'
 
 export const monitoringKeys = { summary: ['admin', 'monitoring'] as const }
 

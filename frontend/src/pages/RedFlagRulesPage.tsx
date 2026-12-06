@@ -3,7 +3,7 @@ import { Button } from '../components/Button'
 import { PageHeader } from '../components/PageHeader'
 import { RuleEditor } from '../features/redFlagRules/RuleEditor'
 import { RulesTable } from '../features/redFlagRules/RulesTable'
-import { useRedFlagRules } from '../features/redFlagRules/useRedFlagRules'
+import { useRedFlagRules } from '../hooks/useRedFlagRules.ts'
 import styles from '../features/redFlagRules/rules.module.css'
 
 /** What the editor shows: a rule by id, a new rule, or (null) the first rule by default. */

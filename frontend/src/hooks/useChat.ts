@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { getMessages } from '../../api/patientChat'
-import type { ChatMessage } from '../../types/conversation'
-import { conversationKeys } from '../conversations/useConversation'
-import { chatTransport } from './chatTransport'
+import { getMessages } from '../api/patientChat.ts'
+import type { ChatMessage } from '../types/conversation.ts'
+import { conversationKeys } from './useConversation.ts'
+import { chatTransport } from '../features/chat/chatTransport.ts'
 
 /**
  * Everything the patient chat page needs for one conversation:

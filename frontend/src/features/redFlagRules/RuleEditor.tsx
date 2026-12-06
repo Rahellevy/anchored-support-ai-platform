@@ -4,7 +4,7 @@ import { Card } from '../../components/Card'
 import type { MatchType, RedFlagRule, Severity } from '../../types/redFlagRules'
 import { apiErrorMessage } from '../../utils/apiError'
 import { MATCH_TYPE_DESCRIPTIONS, MATCH_TYPE_LABELS } from './labels'
-import { useDeleteRedFlagRule, useSaveRedFlagRule } from './useRedFlagRules'
+import { useDeleteRedFlagRule, useSaveRedFlagRule } from '../../hooks/useRedFlagRules.ts'
 import styles from './rules.module.css'
 
 const SEVERITIES: Severity[] = ['High', 'Medium', 'Low']

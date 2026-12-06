@@ -5,7 +5,7 @@ import { SeverityBadge } from '../../components/SeverityBadge'
 import type { Alert } from '../../types/alerts'
 import { formatDayTime, pluralize } from '../../utils/format'
 import { detectedByLabel } from './labels'
-import { useAcknowledgeAlert } from './useAlerts'
+import { useAcknowledgeAlert } from '../../hooks/useAlerts.ts'
 import styles from './alerts.module.css'
 
 /** One alert: who, when, the flagged message, why it was flagged, and actions. */

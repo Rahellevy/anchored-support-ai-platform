@@ -5,7 +5,7 @@ import { FlagDisclaimer } from '../components/FlagDisclaimer'
 import { PageHeader } from '../components/PageHeader'
 import { AlertCard } from '../features/alerts/AlertCard'
 import { AlertsSidebar } from '../features/alerts/AlertsSidebar'
-import { useAlerts } from '../features/alerts/useAlerts'
+import { useAlerts } from '../hooks/useAlerts.ts'
 import styles from '../features/alerts/alerts.module.css'
 import type { Alert } from '../types/alerts'
 

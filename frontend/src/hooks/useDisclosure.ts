@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { acceptDisclosure, getDisclosureStatus, type DisclosureType } from '../../api/disclosures'
+import { acceptDisclosure, getDisclosureStatus, type DisclosureType } from '../api/disclosures.ts'
 
 export const disclosureKeys = { status: (type: DisclosureType) => ['disclosures', type] as const }
 

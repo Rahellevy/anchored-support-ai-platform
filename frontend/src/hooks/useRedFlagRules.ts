@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createRedFlagRule, deleteRedFlagRule, getRedFlagRules, updateRedFlagRule } from '../../api/redFlagRules'
-import type { CreateRedFlagRuleRequest, UpdateRedFlagRuleRequest } from '../../types/redFlagRules'
+import { createRedFlagRule, deleteRedFlagRule, getRedFlagRules, updateRedFlagRule } from '../api/redFlagRules.ts'
+import type { CreateRedFlagRuleRequest, UpdateRedFlagRuleRequest } from '../types/redFlagRules.ts'
 
 export const redFlagKeys = { rules: ['admin', 'red-flag-rules'] as const }
 

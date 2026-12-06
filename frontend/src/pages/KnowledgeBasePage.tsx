@@ -4,7 +4,7 @@ import { Card } from '../components/Card'
 import { FilterTabs } from '../components/FilterTabs'
 import { PageHeader } from '../components/PageHeader'
 import { DocumentsTable } from '../features/knowledgeBase/DocumentsTable'
-import { useDocuments } from '../features/knowledgeBase/useKnowledgeBase'
+import { useDocuments } from '../hooks/useKnowledgeBase.ts'
 import styles from '../features/knowledgeBase/knowledgeBase.module.css'
 import {
   KB_CATEGORIES,

@@ -6,7 +6,7 @@ import { KB_CATEGORIES, KB_CATEGORY_LABELS, type KbCategory, type KnowledgeDocum
 import { apiErrorMessage } from '../../utils/apiError'
 import { formatDayTime, pluralize } from '../../utils/format'
 import { DownloadLink, FilePreview } from './FilePreview'
-import { useDeleteDocument, useDocumentFile, useReprocessDocument, useUpdateDocument } from './useKnowledgeBase'
+import { useDeleteDocument, useDocumentFile, useReprocessDocument, useUpdateDocument } from '../../hooks/useKnowledgeBase.ts'
 import styles from './knowledgeBase.module.css'
 
 /**

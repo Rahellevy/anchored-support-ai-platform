@@ -7,8 +7,8 @@ import {
   reprocessDocument,
   updateDocument,
   uploadDocument,
-} from '../../api/knowledgeBase'
-import type { KnowledgeDocument, UpdateKbDocumentRequest } from '../../types/knowledgeBase'
+} from '../api/knowledgeBase.ts'
+import type { KnowledgeDocument, UpdateKbDocumentRequest } from '../types/knowledgeBase.ts'
 
 export const knowledgeBaseKeys = {
   all: ['admin', 'knowledge-base'] as const,

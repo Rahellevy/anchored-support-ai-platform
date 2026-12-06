@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useAcceptDisclosure, useDisclosureStatus } from '../disclosures/useDisclosure'
+import { useAcceptDisclosure, useDisclosureStatus } from '../../hooks/useDisclosure.ts'
 import { Composer } from './Composer'
 import { FirstChatNotice } from './FirstChatNotice'
 import { MessageList } from './MessageList'
-import { useChat } from './useChat'
+import { useChat } from '../../hooks/useChat.ts'
 import styles from './chat.module.css'
 
 /**

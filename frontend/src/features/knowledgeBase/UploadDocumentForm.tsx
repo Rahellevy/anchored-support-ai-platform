@@ -11,7 +11,7 @@ import {
 import { apiErrorMessage } from '../../utils/apiError'
 import { FilePreview } from './FilePreview'
 import { FileUploadRegion } from './FileUploadRegion'
-import { useUploadDocument } from './useKnowledgeBase'
+import { useUploadDocument } from '../../hooks/useKnowledgeBase.ts'
 import styles from './knowledgeBase.module.css'
 
 /** Matches Kestrel's MaxRequestBodySize in appsettings (50 MB). */

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Card } from '../../components/Card'
 import { pluralize } from '../../utils/format'
-import { useMyPatients } from '../patients/usePatients'
+import { useMyPatients } from '../../hooks/usePatients.ts'
 import styles from './alerts.module.css'
 
 /** Right-hand column on the Alerts page: recent patient activity and how alerts reach you. */

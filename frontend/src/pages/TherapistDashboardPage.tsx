@@ -3,7 +3,7 @@ import { FlagDisclaimer } from '../components/FlagDisclaimer'
 import { PageHeader } from '../components/PageHeader'
 import { PatientSummaryCards } from '../features/patients/PatientSummaryCards'
 import { PatientTable } from '../features/patients/PatientTable'
-import { useMyPatients } from '../features/patients/usePatients'
+import { useMyPatients } from '../hooks/usePatients.ts'
 import styles from './TherapistDashboardPage.module.css'
 
 /**

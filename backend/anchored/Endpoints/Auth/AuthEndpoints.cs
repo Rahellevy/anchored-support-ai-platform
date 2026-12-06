@@ -24,6 +24,7 @@ public static class AuthEndpoints
         return api;
     }
 
+    // Patient self registration
     private static async Task<Results<Created<UserResponse>, ValidationProblem, BadRequest<string>>> Register(
         RegisterRequest registerRequest,
         UserManager<AppUser> userManager,
@@ -35,7 +36,6 @@ public static class AuthEndpoints
             FirstName = registerRequest.FirstName,
             LastName = registerRequest.LastName,
             Email = registerRequest.Email,
-            PhoneNumber = registerRequest.PhoneNumber
         };
 
         await using var tx = await db.Database.BeginTransactionAsync();

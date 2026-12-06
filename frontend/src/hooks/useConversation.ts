@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
-import { getConversation, markConversationReviewed } from '../../api/conversations'
-import { patientKeys } from '../patients/usePatients'
+import { getConversation, markConversationReviewed } from '../api/conversations.ts'
+import { patientKeys } from './usePatients.ts'
 
 /** Cache keys for conversations, shared by the therapist review page and the patient chat (useChat). */
 export const conversationKeys = {

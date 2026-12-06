@@ -1,16 +1,16 @@
 using System.Security.Claims;
 using anchored.Data;
 using anchored.DTOs;
+using anchored.DTOs.Auth;
 using anchored.DTOs.RedFlags;
 using anchored.Helpers;
 using anchored.Models;
 using anchored.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using MatchType = anchored.Models.MatchType;
-
 namespace anchored.Endpoints.Admin;
 
 public static class AdminEndpoints
@@ -24,6 +24,7 @@ public static class AdminEndpoints
         // Users
         group.MapGet("/users", GetUsers);
         group.MapPut("/patients/{patientId}/therapist", AssignTherapist);
+        group.MapPost("/users/register", RegisterUser);
         
         // Red-flag-rules
         group.MapGet("/red-flag-rules", GetAll);
@@ -102,6 +103,56 @@ public static class AdminEndpoints
         patient.AssignedTherapistId = request.TherapistId;
         await db.SaveChangesAsync();
         return TypedResults.NoContent();
+    }
+
+    public static async Task<Results<Created<UserResponse>, BadRequest<string>>> RegisterUser(AppDbContext db, UserManager<AppUser> users, RegisterRequest newUser)
+    {
+        if (await users.FindByEmailAsync(newUser.Email) is { } existingUser)
+        {
+            return TypedResults.BadRequest($"A user already exists with email {existingUser.Email}");
+        }
+
+        var user = new AppUser
+        {
+            UserName = newUser.Email, 
+            Email = newUser.Email, 
+            FirstName = newUser.FirstName, 
+            LastName = newUser.LastName
+        };
+
+        var created = await users.CreateAsync(user, newUser.Password);
+
+        if (!created.Succeeded)
+        {
+            return TypedResults.BadRequest("Failed to create new user");
+        }
+
+        var role = newUser.Role.ToString();
+        var roleAdded = await users.AddToRoleAsync(user, role);
+        if (!roleAdded.Succeeded)
+        {
+            return TypedResults.BadRequest("Failed to add role to new user");
+        }
+
+        switch (newUser.Role)
+        {
+            
+            case Role.Patient:
+                db.PatientProfiles.Add(new PatientProfile{ UserId = user.Id});
+                break;
+            case Role.Therapist:
+                db.TherapistProfiles.Add(new TherapistProfile{ UserId = user.Id});
+                break;
+            case Role.Admin:
+                db.AdminProfiles.Add(new AdminProfile{ UserId = user.Id});
+                break;
+            default:
+                throw new InvalidOperationException($"{newUser.Role} is not a valid AppUser role");
+        }
+        await db.SaveChangesAsync();
+
+        return TypedResults.Created($"/api/admins/users/{user.Id}",
+            new UserResponse(user.Id, user.Email!, user.FirstName, user.LastName, [role]));
     }
 
     public static async Task<Ok<List<RedFlagRuleResponse>>> GetAll(AppDbContext db) =>

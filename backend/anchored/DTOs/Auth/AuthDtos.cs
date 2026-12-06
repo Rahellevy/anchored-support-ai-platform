@@ -28,9 +28,9 @@ public record RegisterRequest(
     [Required]
     [EmailAddress]
     string Email,
-
+    
     [Required]
-    string PhoneNumber // Verify if this should be included
+    Role Role
     
     // [Required]
     // DateOnly DateOfBirth,

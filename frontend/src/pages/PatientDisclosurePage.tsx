@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { Button } from '../components/Button'
 import { PatientHeader } from '../components/PatientHeader'
 import { useMyTherapist } from '../features/chat/useMyConversation'
-import { useAcceptDisclosure, useDisclosureStatus } from '../features/disclosures/useDisclosure'
+import { useAcceptDisclosure, useDisclosureStatus } from '../hooks/useDisclosure.ts'
 import styles from './PatientDisclosurePage.module.css'
 
 /**

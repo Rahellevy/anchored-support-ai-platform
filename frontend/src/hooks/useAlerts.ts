@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { acknowledgeAlert, getAlerts } from '../../api/alerts'
-import { patientKeys } from '../patients/usePatients'
+import { acknowledgeAlert, getAlerts } from '../api/alerts.ts'
+import { patientKeys } from './usePatients.ts'
 
 export const alertKeys = { all: ['alerts'] as const }
 

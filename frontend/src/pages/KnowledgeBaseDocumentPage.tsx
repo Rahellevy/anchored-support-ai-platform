@@ -3,7 +3,7 @@ import { PageHeader } from '../components/PageHeader'
 import { DocumentDetails } from '../features/knowledgeBase/DocumentDetails'
 import { AiUseBadge, DocumentStatusBadge } from '../features/knowledgeBase/DocumentsTable'
 import { UploadDocumentForm } from '../features/knowledgeBase/UploadDocumentForm'
-import { useDocument } from '../features/knowledgeBase/useKnowledgeBase'
+import { useDocument } from '../hooks/useKnowledgeBase.ts'
 import styles from '../features/knowledgeBase/knowledgeBase.module.css'
 
 const backLink = (

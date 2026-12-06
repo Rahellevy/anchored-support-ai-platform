@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom'
-import { useDisclosureStatus } from '../features/disclosures/useDisclosure'
+import { useDisclosureStatus } from '../hooks/useDisclosure.ts'
 
 /**
  * Wraps patient routes (see App.tsx): until the patient has accepted the first-use disclosure,
