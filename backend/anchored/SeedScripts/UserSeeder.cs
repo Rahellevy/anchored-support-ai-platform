@@ -11,12 +11,13 @@ namespace anchored.SeedScripts;
 /// Development seed data: roles, the three main accounts from config (Seed:Admin/Therapist/Patient),
 /// and extra test accounts. Safe to run on every startup: existing users and profiles are left alone.
 /// </summary>
+
 public static class UserSeeder
 {
     private static readonly ILogger s_log = Log.ForContext(typeof(UserSeeder));
 
     /// <summary>Used for every extra test account unless Seed:TestUsersPassword is set.</summary>
-    private const string DefaultTestPassword = "Anchor3dTest!";
+    private const string DefaultTestPassword = "v;
 
     /// <summary>An extra test account. Patients name their therapist by email (null = unassigned).</summary>
     private record TestUser(string Email, string FirstName, string LastName, string Role, string? TherapistEmail = null);
@@ -45,6 +46,27 @@ public static class UserSeeder
         new("avery.quinn@anchored.com", "Avery", "Quinn", Roles.Patient),
     ];
 
+    /// <summary>
+    /// Production: only the roles and one admin account (Seed:Admin:Email / Seed:Admin:Password from the
+    /// server's .env.prod). No demo therapist/patient and no test accounts.
+    /// </summary>
+    public static async Task SeedProductionAsync(IServiceProvider services)
+    {
+        var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
+        var config = services.GetRequiredService<IConfiguration>();
+        var users = services.GetRequiredService<UserManager<AppUser>>();
+        var db = services.GetRequiredService<AppDbContext>();
+
+        await EnsureRolesAsync(roles);
+
+        var admin = await AddUser(Roles.Admin, config, users);
+        await EnsureProfileAsync(db, admin.Id, Roles.Admin, therapistId: null);
+        await db.SaveChangesAsync();
+
+        s_log.Information("Production seed complete: roles and the admin account exist");
+    }
+
+    /// <summary>Development: roles, the three main accounts and the extra test accounts.</summary>
     public static async Task SeedAsync(IServiceProvider services)
     {
         s_log.Information("Seeding database with users");
@@ -54,16 +76,7 @@ public static class UserSeeder
         var users = services.GetRequiredService<UserManager<AppUser>>();
         var db = services.GetRequiredService<AppDbContext>();
 
-        foreach (var role in Roles.All)
-        {
-            if (!await roles.RoleExistsAsync(role))
-            {
-                var result = await roles.CreateAsync(new IdentityRole(role));
-                if (!result.Succeeded)
-                    throw new InvalidOperationException("Could not create role " + role + ": " +
-                        string.Join("; ", result.Errors.Select(e => e.Description)));
-            }
-        }
+        await EnsureRolesAsync(roles);
 
         // ----- Main accounts (credentials from config) -----
         var admin = await AddUser(Roles.Admin, config, users);
@@ -99,6 +112,20 @@ public static class UserSeeder
 
         // Never log the password itself; it's Seed:TestUsersPassword, or DefaultTestPassword above.
         s_log.Information("Seed data complete: main accounts plus {Count} test accounts", TestUsers.Length);
+    }
+
+    private static async Task EnsureRolesAsync(RoleManager<IdentityRole> roles)
+    {
+        foreach (var role in Roles.All)
+        {
+            if (!await roles.RoleExistsAsync(role))
+            {
+                var result = await roles.CreateAsync(new IdentityRole(role));
+                if (!result.Succeeded)
+                    throw new InvalidOperationException("Could not create role " + role + ": " +
+                        string.Join("; ", result.Errors.Select(e => e.Description)));
+            }
+        }
     }
 
     /// <summary>One of the three main accounts, with email and password from config (Seed:{role}:...).</summary>

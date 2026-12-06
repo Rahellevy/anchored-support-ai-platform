@@ -39,3 +39,9 @@ replay_pid*
 .env
 .env.*
 !.env.example
+
+# Production secrets (only .env.prod.example is committed)
+.env.prod
+
+# Local HTTPS root certificate exported by `make trust-local-cert`
+caddy-root.crt

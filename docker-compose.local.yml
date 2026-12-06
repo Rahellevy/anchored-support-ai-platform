@@ -1,0 +1,56 @@
+# ============================================================
+#  LOCAL changes on top of docker-compose.yml. Only used when named explicitly
+#  (make <target>, or -f docker-compose.yml -f docker-compose.local.yml), so it can
+#  never be picked up on the production server by accident.
+# ============================================================
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build: ./backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      OpenAI__ApiKey: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in the root .env file}
+      OpenAI__ChatModel: ${OPENAI_MODEL:-gpt-6-luna}
+      Seed__Admin__Email: ${SEED_ADMIN_EMAIL:-admin@anchored.com}
+      Seed__Admin__Password: ${SEED_ADMIN_PASSWORD:-Anchor3dAdmin!}
+      Seed__Therapist__Email: ${SEED_THERAPIST_EMAIL:-therapist@anchored.com}
+      Seed__Therapist__Password: ${SEED_THERAPIST_PASSWORD:-Anchor3dTherapist!}
+      Seed__Patient__Email: ${SEED_PATIENT_EMAIL:-patient@anchored.com}
+      Seed__Patient__Password: ${SEED_PATIENT_PASSWORD:-Anchor3dPatient!}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+      - kb-files:/app/data/kb
+
+  frontend:
+    build:
+      context: ./frontend
+      additional_contexts:
+        nginx: ./nginx
+    depends_on:
+      - server
+    
+  caddy:
+    environment:
+      SITE_ADDRESS: localhost # Caddy makes its own local certificate for this
+      HSTS_MAX_AGE: "0" # don't make your browser remember "HTTPS only" for localhost
+
+volumes:
+  pgdata:
+  kb-files:

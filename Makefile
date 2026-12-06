@@ -4,9 +4,25 @@
 #  Supports: macOS, Linux, Windows (Git Bash / WSL)
 # ============================================================
 
-COMPOSE         = docker compose
 APP_NAME        = AnchoredSupportPlatform
 DOCKER_TIMEOUT  = 60
+
+# ── Environment tier ───────────────────────────────────────
+#   make <target>            → local (default): docker-compose.yml + docker-compose.local.yml, reads .env
+#   make <target> ENV=prod   → production:      docker-compose.yml only, reads .env.prod
+ENV ?= local
+
+ifeq ($(ENV),prod)
+  ENV_FILE := .env.prod
+  COMPOSE  := docker compose -f docker-compose.yml --env-file $(ENV_FILE)
+  APP_URL  := https://$$(grep -E '^SITE_ADDRESS=' $(ENV_FILE) | cut -d= -f2)
+else ifeq ($(ENV),local)
+  ENV_FILE := .env
+  COMPOSE  := docker compose -f docker-compose.yml -f docker-compose.local.yml
+  APP_URL  := https://localhost
+else
+  $(error ENV must be 'local' or 'prod' (got '$(ENV)'))
+endif
 
 # ── Detect OS ───────────────────────────────────────────────
 ifeq ($(OS),Windows_NT)
@@ -40,10 +56,13 @@ help:
 	@echo ""
 	@echo "$(BOLD)$(CYAN)$(APP_NAME) — Docker Commands$(RESET)"
 	@echo ""
+	@echo "  Tier: $(BOLD)$(ENV)$(RESET)   (add ENV=prod to any command for production; default is ENV=local)"
+	@echo ""
 	@echo "$(BOLD)Development$(RESET)"
 	@echo "  make start-anchored-app            Start all services (builds if needed)"
 	@echo "  make start-anchored-app-clean      Force rebuild and start all services"
 	@echo "  make stop-anchored-app             Stop all services"
+	@echo "  make remove-anchored-app           Stop all services and removes volumes"
 	@echo "  make restart-anchored-app          Restart all services"
 	@echo "  make restart-server                Restart only the backend service"
 	@echo "  make restart-frontend              Restart only the client service"
@@ -53,6 +72,14 @@ help:
 	@echo "  make logs-server                   Tail logs from the server"
 	@echo "  make logs-frontend                 Tail logs from the client"
 	@echo "  make logs-db                       Tail logs from the database"
+	@echo ""
+	@echo "$(BOLD)HTTPS / production$(RESET)"
+	@echo "  make trust-local-cert              Trust Caddy's local certificate (once per machine)"
+	@echo "  make deploy ENV=prod               On the server: pull, rebuild and restart (no log tail)"
+	@echo "  make config                        Print the merged compose config for the current tier"
+	@echo ""
+	@echo "$(BOLD)Tests$(RESET)"
+	@echo "  make test                          Run frontend (Jest) and backend (NUnit) unit tests"
 	
 # ============================================================
 #  DOCKER — cross-platform startup guard
@@ -65,7 +92,7 @@ help:
 #   Linux   — Docker is daemon-managed; prints a hint if down
 
 .PHONY: docker-start
-docker-start:
+docker-start: check-env-file
 	@if ! docker info > /dev/null 2>&1; then \
 	    echo "$(YELLOW)► Docker is not running. Attempting to start it...$(RESET)"; \
 	    if [ "$(PLATFORM)" = "macos" ]; then \
@@ -96,6 +123,19 @@ docker-start:
 	fi
     
     
+# Stops early with a clear message instead of a compose error about unset variables.
+.PHONY: check-env-file
+check-env-file:
+	@if [ ! -f "$(ENV_FILE)" ]; then \
+	    echo "$(RED)✖ $(ENV_FILE) not found. Copy $(ENV_FILE).example to $(ENV_FILE) and fill it in.$(RESET)"; \
+	    exit 1; \
+	fi
+	@if ! grep -qE '^SITE_ADDRESS=.+' "$(ENV_FILE)"; then \
+	    echo "$(RED)✖ SITE_ADDRESS is missing in $(ENV_FILE). Add: SITE_ADDRESS=localhost (local) or your domain (prod).$(RESET)"; \
+	    exit 1; \
+	fi
+	@echo "$(CYAN)► Tier: $(ENV) ($(ENV_FILE))$(RESET)"
+
 # ============================================================
 #  DEVELOPMENT
 # ============================================================
@@ -107,7 +147,7 @@ start-anchored-app: docker-start
 	@echo ""
 	@echo "$(GREEN)✔ Services rebuilt and up.$(RESET)"
 	@echo ""
-	@echo "  Anchored App  →  http://localhost"
+	@echo "  Anchored App  →  $(APP_URL)"
 	@echo ""
 	@$(COMPOSE) logs -f --tail=100 server
 	
@@ -118,7 +158,7 @@ start-anchored-app-clean: docker-start
 	@echo ""
 	@echo "$(GREEN)✔ Services rebuilt and up.$(RESET)"
 	@echo ""
-	@echo "  Anchored App  →  http://localhost"
+	@echo "  Anchored App  →  $(APP_URL)"
 	@echo ""
 	@$(COMPOSE) logs -f --tail=100 server
 	
@@ -127,6 +167,13 @@ stop-anchored-app: docker-start
 	@echo "$(CYAN)► Stopping all services...$(RESET)"
 	@$(COMPOSE) down
 	@echo "$(GREEN)✔ All services stopped.$(RESET)"
+	
+.PHONY: nuke-anchored-app
+nuke-anchored-app: docker-start
+	@echo "$(CYAN)► Stopping all services...$(RESET)"
+	@$(COMPOSE) down -v
+	@echo "$(GREEN)✔ All services stopped.$(RESET)"
+	@echo "$(GREEN)✔ All volumes removed.$(RESET)"
 
 .PHONY: restart-anchored-app
 restart-anchored-app: docker-start
@@ -165,3 +212,47 @@ logs-frontend: docker-start
 .PHONY: logs-db
 logs-db: docker-start
 	@$(COMPOSE) logs -f --tail=100 db
+# ============================================================
+#  TESTS
+# ============================================================
+
+.PHONY: test test-frontend test-backend
+test: test-frontend test-backend ## Run all unit tests
+
+test-frontend: ## Jest tests (frontend)
+	cd frontend && npm test
+
+test-backend: ## NUnit tests (backend)
+	dotnet test backend/anchored.slnx
+
+# ============================================================
+#  HTTPS / PRODUCTION
+# ============================================================
+
+# Production: pull the latest code, rebuild and restart in the background.
+.PHONY: deploy
+deploy: docker-start
+	@if [ "$(ENV)" != "prod" ]; then echo "$(RED)✖ deploy is for the server: make deploy ENV=prod$(RESET)"; exit 1; fi
+	git pull --ff-only
+	$(COMPOSE) up -d --build
+	@echo "$(GREEN)✔ Deployed → $(APP_URL)$(RESET)"
+
+# Shows exactly what will run (merged files + variables). Useful to check a tier before starting it.
+# Careful: the output includes secrets from the env file.
+.PHONY: config
+config: check-env-file
+	@$(COMPOSE) config
+
+# Local HTTPS: export Caddy's local root certificate and trust it, so https://localhost has no warning.
+# Run once per machine, after the stack has started at least once (Caddy creates the certificate then).
+.PHONY: trust-local-cert
+trust-local-cert: docker-start
+	@$(COMPOSE) cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
+	@if [ "$(PLATFORM)" = "macos" ]; then \
+	    sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain caddy-root.crt; \
+	elif [ "$(PLATFORM)" = "windows" ]; then \
+	    certutil -user -addstore Root caddy-root.crt; \
+	else \
+	    sudo cp caddy-root.crt /usr/local/share/ca-certificates/caddy-local.crt && sudo update-ca-certificates; \
+	fi
+	@echo "$(GREEN)✔ Trusted. Restart your browser, then open https://localhost$(RESET)"

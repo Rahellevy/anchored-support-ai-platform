@@ -1,0 +1,17 @@
+# HTTPS entry point. SITE_ADDRESS comes from compose:
+#   production: your domain → free Let's Encrypt certificate, renewed automatically
+#   local:      localhost   → certificate from Caddy's own local CA (run `make trust-local-cert` once)
+# Plain http:// requests are redirected to https:// automatically.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# nginx serves the React app and proxies /api and /hubs (WebSockets work through here as-is)
+	reverse_proxy frontend:80
+
+	header {
+		Strict-Transport-Security "max-age={$HSTS_MAX_AGE}"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
