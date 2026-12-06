@@ -22,12 +22,12 @@ public record PatientProfileResponse(
     string? TherapistId,
     DateTimeOffset? FirstUseDisclosureAcceptedAt,
     DateTimeOffset? FirstChatDisclosureAcceptedAt
-    );
+);
     
 public record TherapistProfileResponse(
     string UserId,
     List<PatientProfileResponse> Patients
-    );
+);
 
 public record GetTherapistResponse(
     string Name);
@@ -42,8 +42,23 @@ public record PatientSummaryDto(
     int HighFlags,
     int MedFlags,
     bool NeedsReview,
-    DateTimeOffset? LastReviewedAt,
-    Guid? ConversationId
+    DateTimeOffset? LastReviewedAt
+);
+
+/// <summary>One row of a patient's conversation list on the therapist side.</summary>
+public record PatientConversationDto(
+    Guid Id,
+    DateTimeOffset StartedAt,
+    DateTimeOffset LastMessageAt,
+    int MessageCount,
+    int OpenAlerts,
+    bool NeedsReview
+);
+
+public record PatientConversationsResponse(
+    string PatientId,
+    string PatientName,
+    List<PatientConversationDto> Conversations
 );
 
 
@@ -60,5 +75,4 @@ public record ManagedUserResponse(
     string Disclosure,
     [JsonConverter(typeof(StringEnumConverter))]
     AccountStatus Status
-    );
-        
+);

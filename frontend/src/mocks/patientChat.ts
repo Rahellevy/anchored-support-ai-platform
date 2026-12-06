@@ -1,92 +1,90 @@
-import type { ChatMessage, MessageSender } from '../types/conversation'
+import type { ChatMessage, ConversationListItem, MessageSender } from '../types/conversation'
 import { at } from './simulateNetwork'
 
 /**
- * The signed-in patient's single conversation, in mock mode.
- * Kept in sessionStorage so a page refresh keeps the messages you just sent.
+ * The signed-in patient's conversations, in mock mode.
+ * Kept in sessionStorage so a page refresh keeps a conversation you just started.
+ * (Sending messages always goes through the real SignalR hub, so mock mode can't send.)
  */
-const STORAGE_KEY = 'mockPatientConversation'
+const STORAGE_KEY = 'mockPatientConversations'
 
 interface MockConversation {
   id: string
   messages: ChatMessage[]
 }
 
-/** A returning patient: a few messages from a couple of days ago. */
-function seed(): MockConversation {
-  const id = 'c-mine'
-  const message = (n: number, sender: MessageSender, sentAt: string, content: string): ChatMessage => ({
-    id: `${id}-m${n}`,
-    conversationId: id,
-    sender,
-    sentAt,
-    content,
-  })
-  return {
-    id,
-    messages: [
-      message(1, 'Assistant', at(2, 19, 2), "Hi Jordan. What's on your mind today?"),
-      message(2, 'Patient', at(2, 19, 4), "I've been stressed about work and wanted to talk it through."),
-      message(3, 'Assistant', at(2, 19, 4), "I'm happy to listen. What part of work has been weighing on you most?"),
-    ],
-  }
+const message = (id: string, n: number, sender: MessageSender, sentAt: string, content: string): ChatMessage => ({
+  id: `${id}-m${n}`,
+  conversationId: id,
+  sender,
+  sentAt,
+  content,
+})
+
+/** A returning patient with two earlier conversations. */
+function seed(): MockConversation[] {
+  return [
+    {
+      id: 'c-mine-2',
+      messages: [
+        message('c-mine-2', 1, 'Assistant', at(2, 19, 2), "Hi Jordan. What's on your mind today?"),
+        message('c-mine-2', 2, 'Patient', at(2, 19, 4), "I've been stressed about work and wanted to talk it through."),
+        message('c-mine-2', 3, 'Assistant', at(2, 19, 4), "I'm happy to listen. What part of work has been weighing on you most?"),
+      ],
+    },
+    {
+      id: 'c-mine-1',
+      messages: [
+        message('c-mine-1', 1, 'Assistant', at(6, 20, 10), "Hi Jordan. What's on your mind today?"),
+        message('c-mine-1', 2, 'Patient', at(6, 20, 12), 'Trouble sleeping again.'),
+        message('c-mine-1', 3, 'Assistant', at(6, 20, 12), 'That sounds tiring. When did it start this time?'),
+      ],
+    },
+  ]
 }
 
-function load(): MockConversation | null {
+function load(): MockConversation[] {
   try {
     const saved = sessionStorage.getItem(STORAGE_KEY)
-    if (saved) return JSON.parse(saved) as MockConversation
+    if (saved) return JSON.parse(saved) as MockConversation[]
   } catch {
     // storage unavailable or corrupt: fall back to the seed data
   }
   return seed()
 }
 
-function save(conversation: MockConversation) {
+function save(conversations: MockConversation[]) {
   try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(conversation))
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(conversations))
   } catch {
     // ignore: mock data just won't survive a refresh
   }
 }
 
-/** The patient's conversation id, or null if they don't have one yet. */
-export function mockGetMyConversation(): { id: string } | null {
-  const conversation = load()
-  return conversation ? { id: conversation.id } : null
+/** Most recent first, like the backend. */
+export function mockListMyConversations(): ConversationListItem[] {
+  return load()
+      .map((c) => ({
+        id: c.id,
+        startedAt: c.messages[0]?.sentAt ?? new Date().toISOString(),
+        lastMessageAt: c.messages.at(-1)?.sentAt ?? new Date().toISOString(),
+      }))
+      .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt))
 }
 
-/** Creates the patient's conversation (with the AI greeting) if it doesn't exist; returns its id. */
-export function mockStartMyConversation(firstName: string): { id: string } {
-  const existing = load()
-  if (existing) return { id: existing.id }
-
-  const id = 'c-mine'
+/** Creates a new conversation with the AI greeting; returns its id. */
+export function mockStartConversation(firstName: string): { id: string } {
+  const conversations = load()
+  const id = `c-mine-${Date.now()}`
   // The real backend should add this greeting when it creates the conversation.
-  save({
+  conversations.push({
     id,
-    messages: [{ id: `${id}-m1`, conversationId: id, sender: 'Assistant', sentAt: new Date().toISOString(), content: `Hi ${firstName}. What's on your mind today?` }],
+    messages: [message(id, 1, 'Assistant', new Date().toISOString(), `Hi ${firstName}. What's on your mind today?`)],
   })
+  save(conversations)
   return { id }
 }
 
 export function mockGetMessages(conversationId: string): ChatMessage[] | null {
-  const conversation = load()
-  return conversation?.id === conversationId ? conversation.messages : null
-}
-
-export function mockAddMessage(conversationId: string, sender: MessageSender, content: string): ChatMessage {
-  const conversation = load()
-  if (!conversation || conversation.id !== conversationId) throw new Error('Conversation not found.')
-
-  const message: ChatMessage = {
-    id: `${conversationId}-m${conversation.messages.length + 1}`,
-    conversationId,
-    sender,
-    sentAt: new Date().toISOString(),
-    content,
-  }
-  conversation.messages.push(message)
-  save(conversation)
-  return message
+  return load().find((c) => c.id === conversationId)?.messages ?? null
 }

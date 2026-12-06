@@ -21,9 +21,9 @@ export interface ChatTransport {
 // ---------- Real: SignalR ----------
 
 const connection = new HubConnectionBuilder()
-  .withUrl('/hubs/chat') // same origin, so the auth cookie is sent automatically
-  .withAutomaticReconnect()
-  .build()
+    .withUrl('/hubs/chat') // same origin, so the auth cookie is sent automatically
+    .withAutomaticReconnect()
+    .build()
 
 const messageListeners = new Set<(message: ChatMessage) => void>()
 const reconnectListeners = new Set<() => void>()
@@ -59,3 +59,14 @@ const signalRTransport: ChatTransport = {
 }
 
 export const chatTransport: ChatTransport = signalRTransport
+
+/**
+ * Closes the hub connection. Call this when the signed-in user changes (login/logout):
+ * a SignalR connection keeps the identity it had when it connected, so without this a
+ * second account in the same tab would send messages as the first one.
+ * The next join() reconnects with the current auth cookie.
+ */
+export async function disconnectChat(): Promise<void> {
+  await starting?.catch(() => {}) // let a connection that's still starting finish, then stop it
+  await connection.stop()
+}

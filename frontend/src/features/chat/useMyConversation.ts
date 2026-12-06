@@ -1,29 +1,19 @@
-import { useQuery } from '@tanstack/react-query'
-import { getMyConversation, getMyTherapist, startMyConversation } from '../../api/patientChat'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getMyTherapist, listMyConversations, startConversation } from '../../api/patientChat'
 
-export const myConversationKeys = { mine: ['conversations', 'mine'] as const }
+export const myConversationKeys = { list: ['conversations', 'mine'] as const }
 
-/**
- * The patient's one conversation, created the first time they open the chat.
- * Doing "get, or create if missing" inside the query means TanStack runs it once even if
- * several components (or React StrictMode) ask at the same time, so it can't create two.
- */
-export function useMyConversation(firstName: string) {
-  return useQuery({
-    queryKey: myConversationKeys.mine,
-    queryFn: async () => (await getMyConversation()) ?? (await startMyConversation(firstName)),
-    staleTime: Infinity, // the id never changes
-  })
+/** The patient's conversations, most recent first (empty if they have never chatted). */
+export function useMyConversations() {
+  return useQuery({ queryKey: myConversationKeys.list, queryFn: listMyConversations })
 }
 
-/**
- * Does the patient have a conversation yet? Only looks, never creates; the home page uses it
- * to choose "Start a conversation" vs "Continue your conversation".
- */
-export function useHasConversation() {
-  return useQuery({
-    queryKey: [...myConversationKeys.mine, 'lookup'],
-    queryFn: async () => (await getMyConversation()) !== null,
+/** Starts a new conversation; returns { id } so the caller can open it. */
+export function useStartConversation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: startConversation,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: myConversationKeys.list }),
   })
 }
 

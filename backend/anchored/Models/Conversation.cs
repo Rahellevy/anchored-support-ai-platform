@@ -47,6 +47,9 @@ public record MessageDto(Guid Id, Guid ConversationId, MessageSender Sender, str
 
 public record ConversationRef(Guid Id);
 
+/// <summary>One row of the patient's conversation list.</summary>
+public record ConversationListItemDto(Guid Id, DateTimeOffset StartedAt, DateTimeOffset LastMessageAt);
+
 public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
 {
     public void Configure(EntityTypeBuilder<Conversation> builder)
@@ -61,9 +64,8 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
             .WithOne(m => m.Conversation)
             .HasForeignKey(m => m.ConversationId)
             .OnDelete(DeleteBehavior.Cascade);
-        builder.HasIndex(c => c.PatientId).IsUnique();
-        
-        // might need to update migrations
+        // A patient can have many conversations; this index serves "list a patient's conversations, newest first".
+        builder.HasIndex(c => new { c.PatientId, c.LastMessageAt });
     }
 }
 

@@ -10,6 +10,7 @@ import { KnowledgeBasePage } from './pages/KnowledgeBasePage'
 import { LoginPage } from './pages/LoginPage'
 import { MonitoringPage } from './pages/MonitoringPage'
 import { PatientChatPage } from './pages/PatientChatPage'
+import { PatientConversationsPage } from './pages/PatientConversationsPage'
 import { PatientDisclosurePage } from './pages/PatientDisclosurePage'
 import { PatientHomePage } from './pages/PatientHomePage'
 import { RedFlagRulesPage } from './pages/RedFlagRulesPage'
@@ -38,6 +39,7 @@ export function App() {
                 <Route path="/therapist" element={<TherapistLayout />}>
                     <Route index element={<TherapistDashboardPage />} />
                     <Route path="alerts" element={<AlertsPage />} />
+                    <Route path="patients/:patientId" element={<PatientConversationsPage />} />
                     <Route path="conversations/:conversationId" element={<ConversationPage />} />
                 </Route>
             </Route>
@@ -60,7 +62,7 @@ export function App() {
                 <Route path="/patient/welcome" element={<PatientDisclosurePage />} />
                 <Route element={<RequireDisclosure />}>
                     <Route path="/patient" element={<PatientHomePage />} />
-                    <Route path="/patient/chat" element={<PatientChatPage />} />
+                    <Route path="/patient/chat/:conversationId" element={<PatientChatPage />} />
                 </Route>
             </Route>
 

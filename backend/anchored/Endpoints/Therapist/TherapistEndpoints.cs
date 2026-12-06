@@ -21,6 +21,7 @@ public static class TherapistEndpoints
             .RequireAuthorization(policy => policy.RequireRole(Roles.Therapist));
 
         group.MapGet("/me/patients", GetMyPatients);
+        group.MapGet("/patients/{patientId}/conversations", GetPatientConversations);
         group.MapGet("/alerts", GetAlerts);
         // Route parameter names must match the handler parameter names, or minimal APIs try to bind
         // them from the query string instead and every request fails with 400.
@@ -45,8 +46,15 @@ public static class TherapistEndpoints
             {
                 p.UserId,
                 Name = p.User.FirstName + " " + p.User.LastName,
-                Convo = db.Conversations.Where(c => c.PatientId == p.UserId)
-                    .Select(c => new { c.Id, c.LastMessageAt, c.LastReviewedAt }).FirstOrDefault(),
+                // Across all of the patient's conversations
+                LastMessageAt = db.Messages.Where(m => m.Conversation.PatientId == p.UserId)
+                    .Max(m => (DateTimeOffset?)m.SentAt),
+                LastReviewedAt = db.Conversations.Where(c => c.PatientId == p.UserId)
+                    .Max(c => c.LastReviewedAt),
+                // Any patient message newer than its conversation's last review
+                NeedsReview = db.Messages.Any(m => m.Conversation.PatientId == p.UserId
+                    && m.Sender == MessageSender.Patient
+                    && (m.Conversation.LastReviewedAt == null || m.SentAt > m.Conversation.LastReviewedAt)),
                 Messages = db.Messages.Count(m => m.Conversation.PatientId == p.UserId
                     && m.Sender == MessageSender.Patient && m.SentAt >= weekAgo),
                 // Open alerts only, so a patient's flag badges clear once the therapist acknowledges them
@@ -55,16 +63,45 @@ public static class TherapistEndpoints
             }).Select(p => new PatientSummaryDto(
                 p.UserId,
                 p.Name,
-                p.Convo == null ? null : p.Convo.LastMessageAt,
+                p.LastMessageAt,
                 p.Messages,
                 p.High,
                 p.Medium,
-                p.Convo != null && (p.Convo.LastReviewedAt == null || p.Convo.LastReviewedAt < p.Convo.LastMessageAt),
-                p.Convo == null ? null : p.Convo.LastReviewedAt,
-                p.Convo == null ? null : p.Convo.Id
+                p.NeedsReview,
+                p.LastReviewedAt
             )).ToListAsync(ct);
 
         return TypedResults.Ok(patients);
+    }
+
+    /// <summary>One assigned patient's conversations, most recent first.</summary>
+    public static async Task<Results<Ok<PatientConversationsResponse>, NotFound>> GetPatientConversations(
+        string patientId, ClaimsPrincipal user, AppDbContext db, CancellationToken ct)
+    {
+        var therapistId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (therapistId is null) return TypedResults.NotFound();
+
+        // Only the therapist's own patients
+        var patient = await db.PatientProfiles
+            .Where(p => p.UserId == patientId && p.AssignedTherapistId == therapistId)
+            .Select(p => new { p.UserId, Name = p.User.FirstName + " " + p.User.LastName })
+            .SingleOrDefaultAsync(ct);
+        if (patient is null) return TypedResults.NotFound();
+
+        var conversations = await db.Conversations
+            .Where(c => c.PatientId == patientId && c.Messages.Any()) // skip ones opened but never used
+            .OrderByDescending(c => c.LastMessageAt)
+            .Select(c => new PatientConversationDto(
+                c.Id,
+                c.StartedAt,
+                c.LastMessageAt,
+                c.Messages.Count,
+                db.Alerts.Count(a => a.ConversationId == c.Id && a.Status == AlertStatus.Open),
+                c.Messages.Any(m => m.Sender == MessageSender.Patient
+                    && (c.LastReviewedAt == null || m.SentAt > c.LastReviewedAt))))
+            .ToListAsync(ct);
+
+        return TypedResults.Ok(new PatientConversationsResponse(patient.UserId, patient.Name, conversations));
     }
 
     public static async Task<Results<Ok<List<AlertDto>>, NoContent, NotFound>> GetAlerts(ClaimsPrincipal user, AppDbContext db, CancellationToken ct)
