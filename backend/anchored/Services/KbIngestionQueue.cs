@@ -9,6 +9,5 @@ public class KbIngestionQueue
     public ValueTask EnqueueAsync(int documentId, CancellationToken ct = default) =>
         _kbDocumentChannel.Writer.WriteAsync(documentId, ct);
 
-    public IAsyncEnumerable<int> ReadAllAsync(CancellationToken ct) =>
-        _kbDocumentChannel.Reader.ReadAllAsync(ct);
+    public IAsyncEnumerable<int> ReadAllAsync(CancellationToken ct) => _kbDocumentChannel.Reader.ReadAllAsync(ct);
 }

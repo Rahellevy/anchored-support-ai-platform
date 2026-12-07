@@ -4,12 +4,10 @@ namespace anchored.Helpers;
 
 public static class TextChunker
 {
-    
     /// <summary>Splits text into ~maxChars pieces on paragraph breaks, carrying a little overlap forward.</summary>
     public static IEnumerable<string> Chunk(string text, int maxChars = 2500, int overlap = 300)
     {
-        var paragraphs = text
-            .Replace("\r\n", "\n")
+        var paragraphs = text.Replace("\r\n", "\n")
             .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         var current = new StringBuilder();
@@ -26,7 +24,7 @@ public static class TextChunker
         }
 
         // After the loop: inside it, this returned a growing copy after every paragraph (duplicate chunks)
-        if (current.Length > 0) yield return current.ToString();
+        if (current.Length > 0)
+            yield return current.ToString();
     }
-    
 }

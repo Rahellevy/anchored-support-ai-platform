@@ -9,9 +9,9 @@ export const mockMonitoring = {
   spending: {
     budgetUsd: 50,
     byPurpose: [
-      { detail: 'Chat replies', usd: 6.1 },
-      { detail: 'Red-flag checks', usd: 1.17 },
-      { detail: 'Knowledge base indexing', usd: 0.02 },
+      { detail: "Chat replies", usd: 6.1 },
+      { detail: "Red-flag checks", usd: 1.17 },
+      { detail: "Knowledge base indexing", usd: 0.02 },
     ],
   },
-}
+};

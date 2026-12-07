@@ -1,5 +1,5 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
-import styles from './auth.module.css'
+import type { InputHTMLAttributes, ReactNode } from "react";
+import styles from "./auth.module.css";
 
 /**
  * Rounded input with an icon on the left, used on the login form.
@@ -9,13 +9,19 @@ import styles from './auth.module.css'
  * Any normal <input> prop (type, value, onChange, autoComplete...) is passed straight through.
  */
 interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
-  id: string
-  label: string
-  icon: ReactNode
-  trailing?: ReactNode
+  id: string;
+  label: string;
+  icon: ReactNode;
+  trailing?: ReactNode;
 }
 
-export function AuthField({ id, label, icon, trailing, ...inputProps }: AuthFieldProps) {
+export function AuthField({
+  id,
+  label,
+  icon,
+  trailing,
+  ...inputProps
+}: AuthFieldProps) {
   return (
     <div className={styles.field}>
       <label htmlFor={id} className="visually-hidden">
@@ -27,5 +33,5 @@ export function AuthField({ id, label, icon, trailing, ...inputProps }: AuthFiel
       <input id={id} className={styles.fieldInput} {...inputProps} />
       {trailing}
     </div>
-  )
+  );
 }

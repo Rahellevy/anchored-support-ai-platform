@@ -8,7 +8,8 @@ public static class AuthFeature
 {
     public static IServiceCollection AddAuthFeature(this IServiceCollection services)
     {
-        services.AddIdentity<AppUser, IdentityRole>(options =>
+        services
+            .AddIdentity<AppUser, IdentityRole>(options =>
             {
                 options.User.RequireUniqueEmail = true;
                 options.Password.RequireDigit = true;
@@ -19,14 +20,14 @@ public static class AuthFeature
             })
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders();
-        
+
         // Cookie auth: the browser sends it automatically on same-origin fetch and SignalR calls.
         services.ConfigureApplicationCookie(options =>
         {
             options.Cookie.Name = "anchored_support_services_auth";
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Strict; //main CRSF defense
-            options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.ExpireTimeSpan = TimeSpan.FromHours(8);
             options.SlidingExpiration = true;
 

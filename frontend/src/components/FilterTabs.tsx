@@ -1,4 +1,4 @@
-import styles from './FilterTabs.module.css'
+import styles from "./FilterTabs.module.css";
 
 /**
  * Row of pill buttons that filter a list (Alerts: Open/High/..., Users: All/Patients/...).
@@ -8,19 +8,24 @@ import styles from './FilterTabs.module.css'
  *     tabs={[{ value: 'open', label: 'Open', count: 2 }, ...]} />
  */
 export interface FilterTab<T extends string> {
-  value: T
-  label: string
-  count?: number
+  value: T;
+  label: string;
+  count?: number;
 }
 
 interface FilterTabsProps<T extends string> {
-  label: string
-  tabs: FilterTab<T>[]
-  value: T
-  onChange: (value: T) => void
+  label: string;
+  tabs: FilterTab<T>[];
+  value: T;
+  onChange: (value: T) => void;
 }
 
-export function FilterTabs<T extends string>({ label, tabs, value, onChange }: FilterTabsProps<T>) {
+export function FilterTabs<T extends string>({
+  label,
+  tabs,
+  value,
+  onChange,
+}: FilterTabsProps<T>) {
   return (
     <div className={styles.tabs} role="group" aria-label={label}>
       {tabs.map((tab) => (
@@ -36,5 +41,5 @@ export function FilterTabs<T extends string>({ label, tabs, value, onChange }: F
         </button>
       ))}
     </div>
-  )
+  );
 }

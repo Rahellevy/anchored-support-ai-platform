@@ -1,20 +1,29 @@
-import { Link } from 'react-router-dom'
-import { Badge } from '../../components/Badge'
-import { Card } from '../../components/Card'
-import type { MonitoringSummary } from '../../types/monitoring'
-import { formatDay, pluralize } from '../../utils/format'
-import styles from './monitoring.module.css'
+import { Link } from "react-router-dom";
+import { Badge } from "../../components/Badge";
+import { Card } from "../../components/Card";
+import type { MonitoringSummary } from "../../types/monitoring";
+import { formatDay, pluralize } from "../../utils/format";
+import styles from "./monitoring.module.css";
 
 /** Cards on the Monitoring page. Each takes the part of the summary it shows. */
 
-const usd = (amount: number) => `$${amount.toFixed(2)}`
+const usd = (amount: number) => `$${amount.toFixed(2)}`;
 
 /** Top row: accounts, conversations, open alerts, budget. */
 export function SummaryCards({ summary }: { summary: MonitoringSummary }) {
-  const { accounts, conversations, openAlerts, spending } = summary
-  const totalAccounts = accounts.patients + accounts.therapists + accounts.admins
-  const percentUsed = Math.min(100, (spending.usedUsd / spending.budgetUsd) * 100)
-  const meterTone = percentUsed >= 90 ? styles.meterDanger : percentUsed >= 75 ? styles.meterWarning : ''
+  const { accounts, conversations, openAlerts, spending } = summary;
+  const totalAccounts =
+    accounts.patients + accounts.therapists + accounts.admins;
+  const percentUsed = Math.min(
+    100,
+    (spending.usedUsd / spending.budgetUsd) * 100,
+  );
+  const meterTone =
+    percentUsed >= 90
+      ? styles.meterDanger
+      : percentUsed >= 75
+        ? styles.meterWarning
+        : "";
 
   return (
     <div className={styles.stats}>
@@ -22,8 +31,9 @@ export function SummaryCards({ summary }: { summary: MonitoringSummary }) {
         <p className={styles.label}>Accounts</p>
         <p className={styles.big}>{totalAccounts}</p>
         <p className={styles.label}>
-          {pluralize(accounts.patients, 'patient')} · {pluralize(accounts.therapists, 'therapist')} ·{' '}
-          {pluralize(accounts.admins, 'admin')}
+          {pluralize(accounts.patients, "patient")} ·{" "}
+          {pluralize(accounts.therapists, "therapist")} ·{" "}
+          {pluralize(accounts.admins, "admin")}
         </p>
       </Card>
       <Card>
@@ -42,7 +52,8 @@ export function SummaryCards({ summary }: { summary: MonitoringSummary }) {
       <Card>
         <p className={styles.label}>AI spending, whole project</p>
         <p className={styles.big}>
-          {usd(spending.usedUsd)} <span className={styles.of}>of {usd(spending.budgetUsd)}</span>
+          {usd(spending.usedUsd)}{" "}
+          <span className={styles.of}>of {usd(spending.budgetUsd)}</span>
         </p>
         <div
           className={styles.meter}
@@ -52,18 +63,27 @@ export function SummaryCards({ summary }: { summary: MonitoringSummary }) {
           aria-valuemax={100}
           aria-valuenow={Math.round(percentUsed)}
         >
-          <div className={`${styles.meterFill} ${meterTone}`} style={{ width: `${percentUsed}%` }} />
+          <div
+            className={`${styles.meterFill} ${meterTone}`}
+            style={{ width: `${percentUsed}%` }}
+          />
         </div>
-        <p className={styles.label}>{Math.round(percentUsed)}% of the budget used</p>
+        <p className={styles.label}>
+          {Math.round(percentUsed)}% of the budget used
+        </p>
       </Card>
     </div>
-  )
+  );
 }
 
 /** Simple bar chart: patient messages per day for the last 7 days. */
-export function MessagesPerDayCard({ days }: { days: MonitoringSummary['messagesPerDay'] }) {
-  const max = Math.max(1, ...days.map((d) => d.count))
-  const total = days.reduce((sum, d) => sum + d.count, 0)
+export function MessagesPerDayCard({
+  days,
+}: {
+  days: MonitoringSummary["messagesPerDay"];
+}) {
+  const max = Math.max(1, ...days.map((d) => d.count));
+  const total = days.reduce((sum, d) => sum + d.count, 0);
 
   return (
     <Card as="section">
@@ -71,17 +91,24 @@ export function MessagesPerDayCard({ days }: { days: MonitoringSummary['messages
         <h2 className={styles.title}>Patient messages per day</h2>
         <span className={styles.label}>{total} in total</span>
       </div>
-      <div className={styles.chart} role="img" aria-label={`Messages per day: ${days.map((d) => d.count).join(', ')}`}>
+      <div
+        className={styles.chart}
+        role="img"
+        aria-label={`Messages per day: ${days.map((d) => d.count).join(", ")}`}
+      >
         {days.map((day) => (
           <div key={day.date} className={styles.barColumn}>
             <span className={styles.barValue}>{day.count}</span>
-            <span className={styles.bar} style={{ height: `${(day.count / max) * 100}%` }} />
+            <span
+              className={styles.bar}
+              style={{ height: `${(day.count / max) * 100}%` }}
+            />
             <span className={styles.barLabel}>{formatDay(day.date)}</span>
           </div>
         ))}
       </div>
     </Card>
-  )
+  );
 }
 
 /**
@@ -89,7 +116,7 @@ export function MessagesPerDayCard({ days }: { days: MonitoringSummary['messages
  * Read-only: the backend has no endpoint to switch AI replies off yet.
  */
 export function SystemStatusCard({ summary }: { summary: MonitoringSummary }) {
-  const enabled = summary.aiRepliesEnabled
+  const enabled = summary.aiRepliesEnabled;
 
   return (
     <Card as="section">
@@ -101,23 +128,35 @@ export function SystemStatusCard({ summary }: { summary: MonitoringSummary }) {
               {service.name}
               <span className={styles.label}>{service.detail}</span>
             </span>
-            <Badge tone={service.working ? 'success' : 'danger'}>{service.working ? 'Working' : 'Needs attention'}</Badge>
+            <Badge tone={service.working ? "success" : "danger"}>
+              {service.working ? "Working" : "Needs attention"}
+            </Badge>
           </li>
         ))}
         <li>
           <span>
             AI replies for patients
-            <span className={styles.label}>{enabled ? 'Patients get AI replies' : 'Off: patients see a notice instead'}</span>
+            <span className={styles.label}>
+              {enabled
+                ? "Patients get AI replies"
+                : "Off: patients see a notice instead"}
+            </span>
           </span>
-          <Badge tone={enabled ? 'success' : 'warning'}>{enabled ? 'On' : 'Off'}</Badge>
+          <Badge tone={enabled ? "success" : "warning"}>
+            {enabled ? "On" : "Off"}
+          </Badge>
         </li>
       </ul>
     </Card>
-  )
+  );
 }
 
 /** Where the money went. One bar per purpose, as a share of total spending. */
-export function SpendingCard({ spending }: { spending: MonitoringSummary['spending'] }) {
+export function SpendingCard({
+  spending,
+}: {
+  spending: MonitoringSummary["spending"];
+}) {
   return (
     <Card as="section">
       <div className={styles.cardHead}>
@@ -126,7 +165,10 @@ export function SpendingCard({ spending }: { spending: MonitoringSummary['spendi
       </div>
       <ul className={styles.rows}>
         {spending.byPurpose.map((item) => {
-          const share = spending.usedUsd > 0 ? Math.round((item.usd / spending.usedUsd) * 100) : 0
+          const share =
+            spending.usedUsd > 0
+              ? Math.round((item.usd / spending.usedUsd) * 100)
+              : 0;
           return (
             <li key={item.detail} className={styles.spendRow}>
               <span className={styles.spendText}>
@@ -136,17 +178,24 @@ export function SpendingCard({ spending }: { spending: MonitoringSummary['spendi
                 </span>
               </span>
               <span className={styles.meter}>
-                <span className={styles.meterFill} style={{ width: `${share}%` }} />
+                <span
+                  className={styles.meterFill}
+                  style={{ width: `${share}%` }}
+                />
               </span>
             </li>
-          )
+          );
         })}
       </ul>
     </Card>
-  )
+  );
 }
 
-export function NeedsAttentionCard({ items }: { items: MonitoringSummary['needsAttention'] }) {
+export function NeedsAttentionCard({
+  items,
+}: {
+  items: MonitoringSummary["needsAttention"];
+}) {
   return (
     <Card as="section">
       <h2 className={styles.title}>Needs attention</h2>
@@ -156,10 +205,12 @@ export function NeedsAttentionCard({ items }: { items: MonitoringSummary['needsA
             <Link to={item.to} className={styles.link}>
               {item.label}
             </Link>
-            <Badge tone={item.count > 0 ? 'warning' : 'success'}>{item.count}</Badge>
+            <Badge tone={item.count > 0 ? "warning" : "success"}>
+              {item.count}
+            </Badge>
           </li>
         ))}
       </ul>
     </Card>
-  )
+  );
 }

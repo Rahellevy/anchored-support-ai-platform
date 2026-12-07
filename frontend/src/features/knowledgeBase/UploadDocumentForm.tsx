@@ -1,65 +1,72 @@
-import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Button } from '../../components/Button'
-import { Card } from '../../components/Card'
+import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
 import {
   KB_CATEGORIES,
   KB_CATEGORY_LABELS,
   KB_SUPPORTED_EXTENSIONS,
   type KbCategory,
-} from '../../types/knowledgeBase'
-import { apiErrorMessage } from '../../utils/apiError'
-import { FilePreview } from './FilePreview'
-import { FileUploadRegion } from './FileUploadRegion'
-import { useUploadDocument } from './useKnowledgeBase'
-import styles from './knowledgeBase.module.css'
+} from "../../types/knowledgeBase";
+import { apiErrorMessage } from "../../utils/apiError";
+import { FilePreview } from "./FilePreview";
+import { FileUploadRegion } from "./FileUploadRegion";
+import { useUploadDocument } from "../../hooks/useKnowledgeBase.ts";
+import styles from "./knowledgeBase.module.css";
 
 /** Matches Kestrel's MaxRequestBodySize in appsettings (50 MB). */
-const MAX_FILE_BYTES = 50 * 1024 * 1024
+const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 const isSupported = (fileName: string) =>
-  KB_SUPPORTED_EXTENSIONS.some((ext) => fileName.toLowerCase().endsWith(ext))
+  KB_SUPPORTED_EXTENSIONS.some((ext) => fileName.toLowerCase().endsWith(ext));
 
 /** "sleep-habits.pdf" → "Sleep habits", as a starting title. */
 const titleFromFileName = (fileName: string) => {
-  const base = fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim()
-  return base.charAt(0).toUpperCase() + base.slice(1)
-}
+  const base = fileName
+    .replace(/\.[^.]+$/, "")
+    .replace(/[-_]+/g, " ")
+    .trim();
+  return base.charAt(0).toUpperCase() + base.slice(1);
+};
 
 const formatSize = (bytes: number) =>
-  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 /**
  * Upload a new document: pick a file, check it in the preview, give it a title and category.
  * After upload the server processes it in the background; the document page shows the progress.
  */
 export function UploadDocumentForm() {
-  const navigate = useNavigate()
-  const upload = useUploadDocument()
-  const [file, setFile] = useState<File | null>(null)
-  const [title, setTitle] = useState('')
-  const [category, setCategory] = useState<KbCategory>('PracticeInformation')
-  const [error, setError] = useState('')
+  const navigate = useNavigate();
+  const upload = useUploadDocument();
+  const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<KbCategory>("PracticeInformation");
+  const [error, setError] = useState("");
 
   function handleFileSelected([selected]: File[]) {
-    setError('')
+    setError("");
     if (!isSupported(selected.name)) {
-      setError(`That file type isn't supported. Use ${KB_SUPPORTED_EXTENSIONS.join(', ')}.`)
-      return
+      setError(
+        `That file type isn't supported. Use ${KB_SUPPORTED_EXTENSIONS.join(", ")}.`,
+      );
+      return;
     }
     if (selected.size > MAX_FILE_BYTES) {
-      setError('That file is larger than 50 MB.')
-      return
+      setError("That file is larger than 50 MB.");
+      return;
     }
-    setFile(selected)
-    if (!title.trim()) setTitle(titleFromFileName(selected.name))
+    setFile(selected);
+    if (!title.trim()) setTitle(titleFromFileName(selected.name));
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setError('')
-    if (!file) return setError('Choose a file to upload.')
-    if (!title.trim()) return setError('Give the document a title.')
+    event.preventDefault();
+    setError("");
+    if (!file) return setError("Choose a file to upload.");
+    if (!title.trim()) return setError("Give the document a title.");
 
     upload.mutate(
       { file, title: title.trim(), category },
@@ -67,11 +74,17 @@ export function UploadDocumentForm() {
         onSuccess: (doc) =>
           navigate(`/admin/knowledge-base/${doc.id}`, {
             replace: true,
-            state: { message: 'Uploaded. The text is being extracted; this page updates when it is done.' },
+            state: {
+              message:
+                "Uploaded. The text is being extracted; this page updates when it is done.",
+            },
           }),
-        onError: (err) => setError(apiErrorMessage(err, 'The upload failed. Please try again.')),
+        onError: (err) =>
+          setError(
+            apiErrorMessage(err, "The upload failed. Please try again."),
+          ),
       },
-    )
+    );
   }
 
   return (
@@ -81,7 +94,7 @@ export function UploadDocumentForm() {
           <div className={styles.field}>
             <span className={styles.fieldLabel}>File</span>
             <FileUploadRegion
-              accept={KB_SUPPORTED_EXTENSIONS.join(',')}
+              accept={KB_SUPPORTED_EXTENSIONS.join(",")}
               onFileSelected={handleFileSelected}
               disabled={upload.isPending}
             />
@@ -121,7 +134,7 @@ export function UploadDocumentForm() {
 
           <div className={styles.actions}>
             <Button type="submit" disabled={upload.isPending || !file}>
-              {upload.isPending ? 'Uploading…' : 'Upload'}
+              {upload.isPending ? "Uploading…" : "Upload"}
             </Button>
             <Button variant="secondary" to="/admin/knowledge-base">
               Cancel
@@ -143,9 +156,11 @@ export function UploadDocumentForm() {
         {file ? (
           <FilePreview file={file} fileName={file.name} />
         ) : (
-          <p className={styles.previewNote}>Choose a file to check it before uploading.</p>
+          <p className={styles.previewNote}>
+            Choose a file to check it before uploading.
+          </p>
         )}
       </Card>
     </div>
-  )
+  );
 }

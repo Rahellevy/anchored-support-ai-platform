@@ -1,39 +1,47 @@
-import { useState } from 'react'
-import { Badge } from '../../components/Badge'
-import { Button } from '../../components/Button'
-import { SeverityBadge } from '../../components/SeverityBadge'
-import type { Alert } from '../../types/alerts'
-import { formatDayTime, pluralize } from '../../utils/format'
-import { detectedByLabel } from '../alerts/labels'
-import { useAcknowledgeAlert } from '../alerts/useAlerts'
-import { useMarkConversationReviewed } from './useConversation'
-import styles from './conversations.module.css'
+import { useState } from "react";
+import { Badge } from "../../components/Badge";
+import { Button } from "../../components/Button";
+import { SeverityBadge } from "../../components/SeverityBadge";
+import type { Alert } from "../../types/alerts";
+import { formatDayTime, pluralize } from "../../utils/format";
+import { detectedByLabel } from "../alerts/labels";
+import { useAcknowledgeAlert } from "../../hooks/useAlerts.ts";
+import { useMarkConversationReviewed } from "../../hooks/useConversation.ts";
+import styles from "./conversations.module.css";
 
 /**
  * Sidebar card: details of the flag on this conversation, plus the two review actions.
  * `alert` is null when the conversation has no flag; the review button still shows.
  */
 interface FlagDetailsCardProps {
-  alert: Alert | null
-  conversationId: string
-  reviewed: boolean
+  alert: Alert | null;
+  conversationId: string;
+  reviewed: boolean;
 }
 
-export function FlagDetailsCard({ alert, conversationId, reviewed }: FlagDetailsCardProps) {
-  const acknowledge = useAcknowledgeAlert()
-  const markReviewed = useMarkConversationReviewed(conversationId)
-  const [statusMessage, setStatusMessage] = useState('')
+export function FlagDetailsCard({
+  alert,
+  conversationId,
+  reviewed,
+}: FlagDetailsCardProps) {
+  const acknowledge = useAcknowledgeAlert();
+  const markReviewed = useMarkConversationReviewed(conversationId);
+  const [statusMessage, setStatusMessage] = useState("");
 
-  const isOpen = alert?.status === 'Open'
+  const isOpen = alert?.status === "Open";
 
   return (
     <section
-      className={alert ? `${styles.sideCard} ${styles.flagCard}` : styles.sideCard}
+      className={
+        alert ? `${styles.sideCard} ${styles.flagCard}` : styles.sideCard
+      }
       aria-labelledby="flag-heading"
     >
       <div className={styles.sideHead}>
-        <h2 id="flag-heading">{alert ? 'Flag details' : 'Review'}</h2>
-        {alert && <Badge tone={isOpen ? 'pending' : 'success'}>{alert.status}</Badge>}
+        <h2 id="flag-heading">{alert ? "Flag details" : "Review"}</h2>
+        {alert && (
+          <Badge tone={isOpen ? "pending" : "success"}>{alert.status}</Badge>
+        )}
       </div>
 
       {alert && (
@@ -59,7 +67,8 @@ export function FlagDetailsCard({ alert, conversationId, reviewed }: FlagDetails
           <dt>Message</dt>
           <dd>
             {formatDayTime(alert.raisedAt)}
-            {alert.relatedMessages > 0 && `, plus ${pluralize(alert.relatedMessages, 'related message')}`}
+            {alert.relatedMessages > 0 &&
+              `, plus ${pluralize(alert.relatedMessages, "related message")}`}
           </dd>
         </dl>
       )}
@@ -70,10 +79,12 @@ export function FlagDetailsCard({ alert, conversationId, reviewed }: FlagDetails
           className={styles.actionButton}
           disabled={!isOpen || acknowledge.isPending}
           onClick={() =>
-            acknowledge.mutate(alert.id, { onSuccess: () => setStatusMessage('Flag acknowledged.') })
+            acknowledge.mutate(alert.id, {
+              onSuccess: () => setStatusMessage("Flag acknowledged."),
+            })
           }
         >
-          {isOpen ? 'Acknowledge flag' : 'Flag acknowledged'}
+          {isOpen ? "Acknowledge flag" : "Flag acknowledged"}
         </Button>
       )}
 
@@ -82,9 +93,14 @@ export function FlagDetailsCard({ alert, conversationId, reviewed }: FlagDetails
         fullWidth
         className={styles.actionButton}
         disabled={reviewed || markReviewed.isPending}
-        onClick={() => markReviewed.mutate(undefined, { onSuccess: () => setStatusMessage('Conversation marked as reviewed.') })}
+        onClick={() =>
+          markReviewed.mutate(undefined, {
+            onSuccess: () =>
+              setStatusMessage("Conversation marked as reviewed."),
+          })
+        }
       >
-        {reviewed ? 'Conversation reviewed' : 'Mark conversation reviewed'}
+        {reviewed ? "Conversation reviewed" : "Mark conversation reviewed"}
       </Button>
 
       {/* role="status" makes screen readers announce the result of the action */}
@@ -92,5 +108,5 @@ export function FlagDetailsCard({ alert, conversationId, reviewed }: FlagDetails
         {statusMessage}
       </p>
     </section>
-  )
+  );
 }

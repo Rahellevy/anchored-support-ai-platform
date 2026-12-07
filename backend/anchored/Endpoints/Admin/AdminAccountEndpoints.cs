@@ -27,12 +27,12 @@ public static class AdminAccountEndpoints
     private static async Task<IResult> CreateUser(
         CreateManagedUserRequest request,
         AppDbContext db,
-        UserManager<AppUser> userManager)
+        UserManager<AppUser> userManager
+    )
     {
         var errors = ValidateDetails(request.FirstName, request.LastName, request.Email);
 
-        if (!Enum.TryParse<Role>(request.Role, ignoreCase: false, out var role) ||
-            !Enum.IsDefined(role))
+        if (!Enum.TryParse<Role>(request.Role, ignoreCase: false, out var role) || !Enum.IsDefined(role))
         {
             errors["role"] = ["Choose Patient, Therapist, or Admin."];
         }
@@ -46,10 +46,9 @@ public static class AdminAccountEndpoints
         var email = request.Email.Trim();
         if (await userManager.FindByEmailAsync(email) is not null)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["email"] = ["An account with this email already exists."]
-            });
+            return TypedResults.ValidationProblem(
+                new Dictionary<string, string[]> { ["email"] = ["An account with this email already exists."] }
+            );
         }
 
         var user = new AppUser
@@ -57,7 +56,7 @@ public static class AdminAccountEndpoints
             UserName = email,
             Email = email,
             FirstName = request.FirstName.Trim(),
-            LastName = request.LastName.Trim()
+            LastName = request.LastName.Trim(),
         };
 
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -93,7 +92,8 @@ public static class AdminAccountEndpoints
             role,
             null,
             role == Role.Patient ? "Pending" : "Not Required",
-            AccountStatus.Active);
+            AccountStatus.Active
+        );
 
         return TypedResults.Created($"/api/admins/users/{user.Id}", response);
     }
@@ -102,7 +102,8 @@ public static class AdminAccountEndpoints
         string userId,
         UpdateManagedUserRequest request,
         UserManager<AppUser> userManager,
-        AppDbContext db)
+        AppDbContext db
+    )
     {
         var errors = ValidateDetails(request.FirstName, request.LastName, request.Email);
         if (errors.Count != 0)
@@ -116,10 +117,9 @@ public static class AdminAccountEndpoints
         var existing = await userManager.FindByEmailAsync(email);
         if (existing is not null && existing.Id != user.Id)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["email"] = ["An account with this email already exists."]
-            });
+            return TypedResults.ValidationProblem(
+                new Dictionary<string, string[]> { ["email"] = ["An account with this email already exists."] }
+            );
         }
 
         user.FirstName = request.FirstName.Trim();
@@ -133,21 +133,18 @@ public static class AdminAccountEndpoints
 
         var roles = await userManager.GetRolesAsync(user);
         var roleName = roles.FirstOrDefault(r => Enum.TryParse<Role>(r, out _));
-        var role = roleName is not null && Enum.TryParse<Role>(roleName, out var parsed)
-            ? parsed
-            : (Role?)null;
+        var role = roleName is not null && Enum.TryParse<Role>(roleName, out var parsed) ? parsed : (Role?)null;
 
-        var patient = await db.PatientProfiles
-            .AsNoTracking()
+        var patient = await db
+            .PatientProfiles.AsNoTracking()
             .Include(p => p.FirstUseDisclosureAck)
             .Include(p => p.FirstChatDisclosureAck)
             .SingleOrDefaultAsync(p => p.UserId == user.Id);
 
-        var disclosure = role != Role.Patient
-            ? "Not Required"
-            : patient?.FirstUseDisclosureAck is not null && patient.FirstChatDisclosureAck is not null
-                ? "Acknowledged"
-                : "Pending";
+        var disclosure =
+            role != Role.Patient ? "Not Required"
+            : patient?.FirstUseDisclosureAck is not null && patient.FirstChatDisclosureAck is not null ? "Acknowledged"
+            : "Pending";
 
         var response = new ManagedUserResponse(
             user.Id,
@@ -155,13 +152,13 @@ public static class AdminAccountEndpoints
             role ?? Role.Patient,
             patient?.AssignedTherapistId,
             disclosure,
-            AccountStatus.Active);
+            AccountStatus.Active
+        );
 
         return TypedResults.Ok(response);
     }
 
-    private static Dictionary<string, string[]> ValidateDetails(
-        string? firstName, string? lastName, string? email)
+    private static Dictionary<string, string[]> ValidateDetails(string? firstName, string? lastName, string? email)
     {
         var errors = new Dictionary<string, string[]>();
 
@@ -178,7 +175,9 @@ public static class AdminAccountEndpoints
     }
 
     private static IResult IdentityErrors(IdentityResult result) =>
-        TypedResults.ValidationProblem(result.Errors
-            .GroupBy(e => e.Code)
-            .ToDictionary(group => group.Key, group => group.Select(e => e.Description).ToArray()));
+        TypedResults.ValidationProblem(
+            result
+                .Errors.GroupBy(e => e.Code)
+                .ToDictionary(group => group.Key, group => group.Select(e => e.Description).ToArray())
+        );
 }

@@ -1,9 +1,13 @@
-import { StrictMode } from 'react'
-import { BrowserRouter } from 'react-router-dom'
-import { QueryCache, QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import { App } from './App'
-import {AxiosError} from "axios";
-import {authKeys} from "./hooks/useAuth.ts";
+import { StrictMode } from "react";
+import { BrowserRouter } from "react-router-dom";
+import {
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { App } from "./App";
+import { AxiosError } from "axios";
+import { authKeys } from "./hooks/useAuth.ts";
 
 /**
  * App-wide providers. Anything every page needs access to is wrapped here:
@@ -14,24 +18,23 @@ import {authKeys} from "./hooks/useAuth.ts";
  */
 
 const queryClient = new QueryClient({
-    
-    queryCache: new QueryCache({
-        onError: (error) => {
-            if (error instanceof AxiosError && error.status === 401){
-                queryClient.setQueryData(authKeys.me, null);
-            }
-        }
-    })
-})
+  queryCache: new QueryCache({
+    onError: (error) => {
+      if (error instanceof AxiosError && error.status === 401) {
+        queryClient.setQueryData(authKeys.me, null);
+      }
+    },
+  }),
+});
 
 export function Root() {
-    return (
-        <StrictMode>
-            <QueryClientProvider client={queryClient}>
-                <BrowserRouter>
-                    <App />
-                </BrowserRouter>
-            </QueryClientProvider>
-        </StrictMode>
-    )
+  return (
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </StrictMode>
+  );
 }

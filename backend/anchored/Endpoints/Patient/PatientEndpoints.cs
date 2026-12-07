@@ -12,23 +12,26 @@ namespace anchored.Endpoints.Patient;
 public static class ChatEndpoints
 {
     private static readonly ILogger s_log = Log.Logger;
+
     public static RouteGroupBuilder MapPatientEndpoints(this RouteGroupBuilder api)
     {
         var group = api.MapGroup("/patients")
             .WithTags("Patients")
             .RequireAuthorization(p => p.RequireRole(Roles.Patient));
-        
+
         group.MapGet("/conversations/{conversationId:guid}/messages", GetMessages);
         group.MapGet("/conversations", ListConversations);
         group.MapPost("/conversations", StartConversation);
         group.MapPost("/disclosures/{type}/accept", AcceptDisclosure);
         group.MapGet("/disclosures/{type}", GetDisclosure);
         group.MapGet("me/therapist", GetTherapist);
-        
+
         return api;
     }
 
-    private static async Task<Results<Ok<List<MessageDto>>, NotFound, UnauthorizedHttpResult, BadRequest<string>>> GetMessages(Guid conversationId, AppDbContext db, ClaimsPrincipal user)
+    private static async Task<
+        Results<Ok<List<MessageDto>>, NotFound, UnauthorizedHttpResult, BadRequest<string>>
+    > GetMessages(Guid conversationId, AppDbContext db, ClaimsPrincipal user)
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null)
@@ -36,8 +39,8 @@ public static class ChatEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var patientProfile = await db.PatientProfiles
-            .Include(p => p.FirstUseDisclosureAck)
+        var patientProfile = await db
+            .PatientProfiles.Include(p => p.FirstUseDisclosureAck)
             .Include(p => p.FirstChatDisclosureAck)
             .SingleOrDefaultAsync(p => p.UserId == userId);
 
@@ -51,8 +54,8 @@ public static class ChatEndpoints
             return TypedResults.BadRequest("First use and/or first chat disclosure has not been acknowledged");
         }
 
-        var conversation = await db.Conversations
-            .Include(c => c.Messages)
+        var conversation = await db
+            .Conversations.Include(c => c.Messages)
             .SingleOrDefaultAsync(c => c.Id == conversationId && c.PatientId == userId);
 
         if (conversation is null)
@@ -60,17 +63,19 @@ public static class ChatEndpoints
             s_log.Warning("No conversation exists yet");
             return TypedResults.NotFound();
         }
-        
+
         return TypedResults.Ok(
-            conversation.Messages
-                .OrderBy(m => m.SentAt)
-                .Select(m => new MessageDto(m.Id,  m.ConversationId, m.Sender, m.Content, m.SentAt))
+            conversation
+                .Messages.OrderBy(m => m.SentAt)
+                .Select(m => new MessageDto(m.Id, m.ConversationId, m.Sender, m.Content, m.SentAt))
                 .ToList()
-            );
+        );
     }
 
     /// <summary>Creates a new conversation. A patient can have any number of them.</summary>
-    private static async Task<Results<Ok<ConversationRef>, UnauthorizedHttpResult, BadRequest<string>>> StartConversation(AppDbContext db, ClaimsPrincipal user)
+    private static async Task<
+        Results<Ok<ConversationRef>, UnauthorizedHttpResult, BadRequest<string>>
+    > StartConversation(AppDbContext db, ClaimsPrincipal user)
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null)
@@ -78,8 +83,8 @@ public static class ChatEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var patientProfile = await db.PatientProfiles
-            .Include(p => p.FirstUseDisclosureAck)
+        var patientProfile = await db
+            .PatientProfiles.Include(p => p.FirstUseDisclosureAck)
             .SingleOrDefaultAsync(p => p.UserId == userId);
 
         if (patientProfile is null)
@@ -102,7 +107,9 @@ public static class ChatEndpoints
 
     /// <summary>The patient's conversations, most recent first. An empty list means none yet.</summary>
     private static async Task<Results<Ok<List<ConversationListItemDto>>, UnauthorizedHttpResult>> ListConversations(
-        AppDbContext db, ClaimsPrincipal user)
+        AppDbContext db,
+        ClaimsPrincipal user
+    )
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null)
@@ -110,8 +117,8 @@ public static class ChatEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var conversations = await db.Conversations
-            .Where(c => c.PatientId == userId)
+        var conversations = await db
+            .Conversations.Where(c => c.PatientId == userId)
             .OrderByDescending(c => c.LastMessageAt)
             .Select(c => new ConversationListItemDto(c.Id, c.StartedAt, c.LastMessageAt))
             .ToListAsync();
@@ -119,16 +126,20 @@ public static class ChatEndpoints
         return TypedResults.Ok(conversations);
     }
 
-    private static async Task<Results<Ok, UnauthorizedHttpResult, BadRequest<string>>> AcceptDisclosure(string type, AppDbContext db, ClaimsPrincipal user)
+    private static async Task<Results<Ok, UnauthorizedHttpResult, BadRequest<string>>> AcceptDisclosure(
+        string type,
+        AppDbContext db,
+        ClaimsPrincipal user
+    )
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null)
         {
             return TypedResults.Unauthorized();
         }
-        
-        var patientProfile = await db.PatientProfiles
-            .Include(p => p.FirstUseDisclosureAck)
+
+        var patientProfile = await db
+            .PatientProfiles.Include(p => p.FirstUseDisclosureAck)
             .Include(p => p.FirstChatDisclosureAck)
             .SingleOrDefaultAsync(p => p.UserId == userId);
 
@@ -136,36 +147,48 @@ public static class ChatEndpoints
         {
             return TypedResults.BadRequest("Error attempting to find patient profile");
         }
-        
+
         DisclosureType? disclosureType = (type) switch
         {
             "first-use" => DisclosureType.FirstUse,
             "first-chat" => DisclosureType.FirstChat,
-            _ => null
+            _ => null,
         };
 
-        if (disclosureType is null) return TypedResults.BadRequest($"Unknown disclosure '{type}'");
+        if (disclosureType is null)
+            return TypedResults.BadRequest($"Unknown disclosure '{type}'");
 
         if (disclosureType == DisclosureType.FirstUse && patientProfile.FirstUseDisclosureAck is null)
-            patientProfile.FirstUseDisclosureAck = new DisclosureAcceptance{ UserId = userId, Type = DisclosureType.FirstUse};
+            patientProfile.FirstUseDisclosureAck = new DisclosureAcceptance
+            {
+                UserId = userId,
+                Type = DisclosureType.FirstUse,
+            };
         else if (disclosureType == DisclosureType.FirstChat && patientProfile.FirstChatDisclosureAck is null)
-            patientProfile.FirstChatDisclosureAck = new DisclosureAcceptance{ UserId = userId, Type = DisclosureType.FirstChat};
+            patientProfile.FirstChatDisclosureAck = new DisclosureAcceptance
+            {
+                UserId = userId,
+                Type = DisclosureType.FirstChat,
+            };
 
         await db.SaveChangesAsync();
         return TypedResults.Ok();
     }
 
-    private static async Task<Results<Ok<DisclosureStatus>, UnauthorizedHttpResult, BadRequest<string>>> GetDisclosure(string type,
-        AppDbContext db, ClaimsPrincipal user)
+    private static async Task<Results<Ok<DisclosureStatus>, UnauthorizedHttpResult, BadRequest<string>>> GetDisclosure(
+        string type,
+        AppDbContext db,
+        ClaimsPrincipal user
+    )
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null)
         {
             return TypedResults.Unauthorized();
         }
-        
-        var patientProfile = await db.PatientProfiles
-            .Include(p => p.FirstUseDisclosureAck)
+
+        var patientProfile = await db
+            .PatientProfiles.Include(p => p.FirstUseDisclosureAck)
             .Include(p => p.FirstChatDisclosureAck)
             .SingleOrDefaultAsync(p => p.UserId == userId);
 
@@ -177,7 +200,7 @@ public static class ChatEndpoints
         bool accepted;
         DateTimeOffset? acceptedAt = null;
         DisclosureType disclosureType;
-        
+
         switch (type)
         {
             case "first-use":
@@ -217,16 +240,18 @@ public static class ChatEndpoints
         return TypedResults.Ok(new DisclosureStatus(disclosureType, accepted, acceptedAt));
     }
 
-    private static async Task<Results<Ok<GetTherapistResponse>, BadRequest<string>, NotFound, UnauthorizedHttpResult>> GetTherapist(AppDbContext db, ClaimsPrincipal user)
+    private static async Task<
+        Results<Ok<GetTherapistResponse>, BadRequest<string>, NotFound, UnauthorizedHttpResult>
+    > GetTherapist(AppDbContext db, ClaimsPrincipal user)
     {
         var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userId is null)
         {
             return TypedResults.Unauthorized();
         }
-        
-        var patientProfile = await db.PatientProfiles
-            .Where(p => p.AssignedTherapist != null)
+
+        var patientProfile = await db
+            .PatientProfiles.Where(p => p.AssignedTherapist != null)
             .Include(p => p.AssignedTherapist!.User)
             .SingleOrDefaultAsync(p => p.UserId == userId);
 

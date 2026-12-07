@@ -1,12 +1,17 @@
+  # ============================================================
+  #  Base stack = PRODUCTION settings.
+  #    prod:  docker compose -f docker-compose.yml --env-file .env.prod ...   (make <target> ENV=prod)
+  #    local: docker compose -f docker-compose.yml -f docker-compose.local.yml ...   (make <target>)
+  #  Nothing is published except Caddy's 80/443; the db, API and nginx are only reachable inside Docker.
+  # ============================================================
 services:
   db:
     image: pgvector/pgvector:pg17
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    ports:
-      - "5432:5432"
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -17,18 +22,15 @@ services:
 
   server:
     build: ./backend
+    restart: unless-stopped
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Production
       # Double underscore = nested config key (ConnectionStrings:Default)
       ConnectionStrings__Default: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
       OpenAI__ApiKey: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in the root .env file}
       OpenAI__ChatModel: ${OPENAI_MODEL:-gpt-6-luna}
       Seed__Admin__Email: ${SEED_ADMIN_EMAIL:-admin@anchored.com}
       Seed__Admin__Password: ${SEED_ADMIN_PASSWORD:-Anchor3dAdmin!}
-      Seed__Therapist__Email: ${SEED_THERAPIST_EMAIL:-therapist@anchored.com}
-      Seed__Therapist__Password: ${SEED_THERAPIST_PASSWORD:-Anchor3dTherapist!}
-      Seed__Patient__Email: ${SEED_PATIENT_EMAIL:-patient@anchored.com}
-      Seed__Patient__Password: ${SEED_PATIENT_PASSWORD:-Anchor3dPatient!}
     depends_on:
       db:
         condition: service_healthy
@@ -41,11 +43,30 @@ services:
       context: ./frontend
       additional_contexts:
         nginx: ./nginx
-    ports:
-      - "80:80"
+    restart: unless-stopped
     depends_on:
       - server
+      
+  # Caddy: HTTPS in front of everything. Gets and renews certificates by itself.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS to your domain, e.g. app.example.com}
+      HSTS_MAX_AGE: ${HSTS_MAX_AGE:-31536000}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates: keep this volume, or Caddy re-requests them on every start
+      - caddy-config:/config
+    depends_on:
+      - frontend
 
 volumes:
   pgdata:
   kb-files:
+  caddy-data:
+  caddy-config:

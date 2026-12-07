@@ -8,13 +8,13 @@ public enum Role
 {
     Patient,
     Therapist,
-    Admin
+    Admin,
 }
 
 public enum AccountStatus
 {
     Active,
-    Inactive
+    Inactive,
 }
 
 public record PatientProfileResponse(
@@ -23,15 +23,10 @@ public record PatientProfileResponse(
     DateTimeOffset? FirstUseDisclosureAcceptedAt,
     DateTimeOffset? FirstChatDisclosureAcceptedAt
 );
-    
-public record TherapistProfileResponse(
-    string UserId,
-    List<PatientProfileResponse> Patients
-);
 
-public record GetTherapistResponse(
-    string Name);
+public record TherapistProfileResponse(string UserId, List<PatientProfileResponse> Patients);
 
+public record GetTherapistResponse(string Name);
 
 // Therapist DTOs
 public record PatientSummaryDto(
@@ -61,7 +56,6 @@ public record PatientConversationsResponse(
     List<PatientConversationDto> Conversations
 );
 
-
 // Admin DTOs
 /// <summary>Body of PUT /api/admins/patients/{patientId}/therapist. Null unassigns.</summary>
 public record AssignTherapistRequest(string? TherapistId);
@@ -69,10 +63,8 @@ public record AssignTherapistRequest(string? TherapistId);
 public record ManagedUserResponse(
     string Id,
     string Name,
-    [JsonConverter(typeof(StringEnumConverter))]
-    Role Role,
+    [JsonConverter(typeof(StringEnumConverter))] Role Role,
     string? TherapistId,
     string Disclosure,
-    [JsonConverter(typeof(StringEnumConverter))]
-    AccountStatus Status
+    [JsonConverter(typeof(StringEnumConverter))] AccountStatus Status
 );

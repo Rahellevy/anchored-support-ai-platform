@@ -1,22 +1,24 @@
-import { useState } from 'react'
-import { FlagDisclaimer } from '../components/FlagDisclaimer'
-import { PageHeader } from '../components/PageHeader'
-import { PatientSummaryCards } from '../features/patients/PatientSummaryCards'
-import { PatientTable } from '../features/patients/PatientTable'
-import { useMyPatients } from '../features/patients/usePatients'
-import styles from './TherapistDashboardPage.module.css'
+import { useState } from "react";
+import { FlagDisclaimer } from "../components/FlagDisclaimer";
+import { PageHeader } from "../components/PageHeader";
+import { PatientSummaryCards } from "../features/patients/PatientSummaryCards";
+import { PatientTable } from "../features/patients/PatientTable";
+import { useMyPatients } from "../hooks/usePatients.ts";
+import styles from "./TherapistDashboardPage.module.css";
 
 /**
  * /therapist: the therapist's patient list with summary cards and a name search.
  * Header and banner come from TherapistLayout.
  */
 export function TherapistDashboardPage() {
-  const { data: patients = [], isPending } = useMyPatients()
-  const [search, setSearch] = useState('')
+  const { data: patients = [], isPending } = useMyPatients();
+  const [search, setSearch] = useState("");
 
   // Re-filtered on every render; cheap at this size, no memoization needed.
-  const term = search.trim().toLowerCase()
-  const visiblePatients = patients.filter((p) => p.name.toLowerCase().includes(term))
+  const term = search.trim().toLowerCase();
+  const visiblePatients = patients.filter((p) =>
+    p.name.toLowerCase().includes(term),
+  );
 
   return (
     <>
@@ -53,5 +55,5 @@ export function TherapistDashboardPage() {
 
       <FlagDisclaimer />
     </>
-  )
+  );
 }

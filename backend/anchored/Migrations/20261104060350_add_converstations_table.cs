@@ -19,7 +19,7 @@ namespace anchored.Migrations
                     PatientId = table.Column<string>(type: "text", nullable: false),
                     DisclosureAck = table.Column<bool>(type: "boolean", nullable: false),
                     StartedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                    LastMessageAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                    LastMessageAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 },
                 constraints: table =>
                 {
@@ -29,8 +29,10 @@ namespace anchored.Migrations
                         column: x => x.PatientId,
                         principalTable: "AspNetUsers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
+                        onDelete: ReferentialAction.Restrict
+                    );
+                }
+            );
 
             migrationBuilder.CreateTable(
                 name: "messages",
@@ -40,7 +42,7 @@ namespace anchored.Migrations
                     ConversationId = table.Column<Guid>(type: "uuid", nullable: false),
                     Sender = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     Content = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: false),
-                    SentAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                    SentAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                 },
                 constraints: table =>
                 {
@@ -50,28 +52,30 @@ namespace anchored.Migrations
                         column: x => x.ConversationId,
                         principalTable: "conversations",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
+                        onDelete: ReferentialAction.Cascade
+                    );
+                }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_conversations_PatientId_LastMessageAt",
                 table: "conversations",
-                columns: new[] { "PatientId", "LastMessageAt" });
+                columns: new[] { "PatientId", "LastMessageAt" }
+            );
 
             migrationBuilder.CreateIndex(
                 name: "IX_messages_ConversationId_SentAt",
                 table: "messages",
-                columns: new[] { "ConversationId", "SentAt" });
+                columns: new[] { "ConversationId", "SentAt" }
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "messages");
+            migrationBuilder.DropTable(name: "messages");
 
-            migrationBuilder.DropTable(
-                name: "conversations");
+            migrationBuilder.DropTable(name: "conversations");
         }
     }
 }

@@ -12,27 +12,32 @@
 /* ===== 1. THEME TOKENS ===== */
 :root {
   /* Brand */
-  --color-plum: #743a48;          /* primary: headings, primary buttons, focus ring */
-  --color-plum-dark: #5e2e3a;     /* hover states, safety banner */
-  --color-rose-rgb: 221 133 144;  /* background glow; use as rgb(var(--color-rose-rgb) / 0.5) */
-  --color-blush: #fadcdc;         /* avatars, active nav item, hover tint */
+  --color-plum: #743a48; /* primary: headings, primary buttons, focus ring */
+  --color-plum-dark: #5e2e3a; /* hover states, safety banner */
+  --color-rose-rgb: 221 133 144; /* background glow; use as rgb(var(--color-rose-rgb) / 0.5) */
+  --color-blush: #fadcdc; /* avatars, active nav item, hover tint */
   --color-peach: #fdeee3;
 
   /* Text */
   --color-text: #4a2f36;
   --color-text-muted: #6a565b;
-  --color-text-inverse: #ffffff;  /* text on plum / danger backgrounds */
+  --color-text-inverse: #ffffff; /* text on plum / danger backgrounds */
 
   /* Surfaces */
-  --color-surface: rgba(255, 255, 255, 0.82);         /* cards, table */
-  --color-surface-strong: rgba(255, 255, 255, 0.9);   /* header */
-  --color-surface-glass: rgba(255, 255, 255, 0.55);   /* frosted login card */
-  --color-input: rgba(190, 170, 176, 0.35);           /* filled inputs, secondary button */
+  --color-surface: rgba(255, 255, 255, 0.82); /* cards, table */
+  --color-surface-strong: rgba(255, 255, 255, 0.9); /* header */
+  --color-surface-glass: rgba(255, 255, 255, 0.55); /* frosted login card */
+  --color-input: rgba(
+    190,
+    170,
+    176,
+    0.35
+  ); /* filled inputs, secondary button */
   --color-input-hover: rgba(190, 170, 176, 0.55);
   --color-border: #ecd9d6;
 
   /* Status */
-  --color-danger: #9b1c31;        /* errors, high flags, notification count */
+  --color-danger: #9b1c31; /* errors, high flags, notification count */
 
   /* Badge pairs (background / text) */
   --badge-danger-bg: var(--color-danger);
@@ -50,11 +55,11 @@
   --bg-page: linear-gradient(90deg, var(--color-peach), var(--color-blush));
 
   /* Shape */
-  --radius-pill: 999px;           /* buttons, inputs, badges */
-  --radius-card: 24px;            /* cards, table */
-  --radius-panel: 48px;           /* large login card */
-  --radius-small: 12px;           /* notices, previews, drop zone */
-  --radius-input: 12px;           /* text inputs, selects, textareas */
+  --radius-pill: 999px; /* buttons, inputs, badges */
+  --radius-card: 24px; /* cards, table */
+  --radius-panel: 48px; /* large login card */
+  --radius-small: 12px; /* notices, previews, drop zone */
+  --radius-input: 12px; /* text inputs, selects, textareas */
 
   /* Type */
   --font-family: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;

@@ -8,7 +8,7 @@ namespace anchored.Models;
 public enum DisclosureType
 {
     FirstUse,
-    FirstChat
+    FirstChat,
 }
 
 public class DisclosureAcceptance
@@ -21,8 +21,7 @@ public class DisclosureAcceptance
 
 // Disclosure DTO
 public record DisclosureStatus(
-    [JsonConverter(typeof(StringEnumConverter))]
-    DisclosureType Type,
+    [JsonConverter(typeof(StringEnumConverter))] DisclosureType Type,
     bool Accepted,
     DateTimeOffset? AcceptedAt
 );

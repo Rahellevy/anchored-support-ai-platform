@@ -1,0 +1,114 @@
+# Formatting checks, one job per side, so a PR shows exactly which one failed.
+# Each job prints the fix command, marks every unformatted file on the PR ("Files changed" tab),
+# and writes a summary with the files to the run's summary page.
+name: Formatting
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  prettier:
+    name: Frontend formatting (Prettier)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Check formatting
+        run: |
+          set +e
+          files=$(npx prettier --list-different .)
+          code=$?
+          set -e
+
+          # 2 = Prettier itself failed (e.g. a file with a syntax error), not just "needs formatting"
+          if [ "$code" -eq 2 ]; then
+            echo "::error title=Prettier could not run::Prettier failed to parse a file. See the log above; usually a syntax error."
+            exit 2
+          fi
+
+          if [ -n "$files" ]; then
+            while read -r f; do
+              echo "::error file=frontend/$f,title=Not formatted with Prettier::Run 'npm run format' in frontend/ and commit the result."
+            done <<< "$files"
+
+            {
+              echo "### ❌ Prettier: $(echo "$files" | wc -l | tr -d ' ') frontend file(s) aren't formatted"
+              echo
+              echo "Fix locally, then commit and push:"
+              echo '```bash'
+              echo 'cd frontend && npm run format'
+              echo '```'
+              echo "Or turn on *format on save* (Rider: Settings → Languages & Frameworks → JavaScript → Prettier)."
+              echo
+              echo "$files" | sed 's/^/- `/; s/$/`/'
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            echo
+            echo "✖ These files aren't formatted with Prettier:"
+            echo "$files"
+            echo
+            echo "Fix: cd frontend && npm run format   (then commit)"
+            exit 1
+          fi
+
+          echo "✔ All frontend files are formatted with Prettier."
+
+  csharpier:
+    name: Backend formatting (CSharpier)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Installs the CSharpier version pinned in backend/.config/dotnet-tools.json
+      - run: dotnet tool restore
+
+      - name: Check formatting
+        run: |
+          set +e
+          output=$(dotnet csharpier check . 2>&1)
+          code=$?
+          set -e
+          echo "$output"
+
+          if [ "$code" -ne 0 ]; then
+            # Mark each file CSharpier names ("Error ./path/File.cs - Was not formatted.") on the PR
+            echo "$output" | grep -oE '[^ ]+\.cs' | sed 's#^\./##' | sort -u | while read -r f; do
+              echo "::error file=backend/$f,title=Not formatted with CSharpier::Run 'dotnet csharpier format .' in backend/ and commit the result."
+            done
+
+            {
+              echo "### ❌ CSharpier: some backend files aren't formatted"
+              echo
+              echo "Fix locally, then commit and push:"
+              echo '```bash'
+              echo 'cd backend && dotnet tool restore && dotnet csharpier format .'
+              echo '```'
+              echo "Or turn on *format on save* (Rider: install the CSharpier plugin, then Settings → Tools → CSharpier)."
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            echo
+            echo "Fix: cd backend && dotnet tool restore && dotnet csharpier format .   (then commit)"
+            exit 1
+          fi
+
+          echo "✔ All backend files are formatted with CSharpier."

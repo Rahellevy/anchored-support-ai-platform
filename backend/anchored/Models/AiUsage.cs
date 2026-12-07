@@ -10,7 +10,7 @@ public enum AiPurpose
 {
     ChatReply,
     RedFlagCheck,
-    Embedding
+    Embedding,
 }
 
 public class AiUsage

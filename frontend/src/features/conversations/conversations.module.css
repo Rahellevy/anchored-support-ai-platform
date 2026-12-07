@@ -56,7 +56,6 @@
   margin: 0 auto;
 }
 
-
 .chat {
   padding: 24px;
   background: var(--color-surface);
@@ -199,7 +198,10 @@
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr); /* minmax(0, …) lets wide tables scroll instead of widening the page */
+    grid-template-columns: minmax(
+      0,
+      1fr
+    ); /* minmax(0, …) lets wide tables scroll instead of widening the page */
   }
   .side {
     order: -1; /* flag details first on small screens */

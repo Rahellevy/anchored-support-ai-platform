@@ -9,12 +9,18 @@ using Pgvector;
 
 namespace anchored.Services;
 
-public class KbIngestionService(AppDbContext db, EmbeddingClient embeddingClient, AiUsageRecorder aiUsageRecorder, IOptions<OpenAiOptions> options)
+public class KbIngestionService(
+    AppDbContext db,
+    EmbeddingClient embeddingClient,
+    AiUsageRecorder aiUsageRecorder,
+    IOptions<OpenAiOptions> options
+)
 {
     public async Task ProcessAsync(int documentId, CancellationToken ct)
     {
         var doc = await db.KbDocuments.Include(d => d.Chunks).SingleOrDefaultAsync(d => d.Id == documentId, ct);
-        if (doc is null) return;
+        if (doc is null)
+            return;
 
         try
         {
@@ -23,13 +29,20 @@ public class KbIngestionService(AppDbContext db, EmbeddingClient embeddingClient
             var vectors = await embeddingClient.GenerateEmbeddingsAsync(pieces, cancellationToken: ct);
 
             doc.Chunks.Clear();
-            doc.Chunks.AddRange(pieces.Select((t, i) => new KbChunk
-            {
-                Index = i, Content = t, EmbeddingModel = options.Value.EmbeddingModel,
-                Embedding = new Vector(vectors.Value[i].ToFloats()),
-            }));
+            doc.Chunks.AddRange(
+                pieces.Select(
+                    (t, i) =>
+                        new KbChunk
+                        {
+                            Index = i,
+                            Content = t,
+                            EmbeddingModel = options.Value.EmbeddingModel,
+                            Embedding = new Vector(vectors.Value[i].ToFloats()),
+                        }
+                )
+            );
             doc.Status = KbStatus.Ready;
-            
+
             // Record usage
             // embeddings have input tokens only
             var usage = vectors.Value.Usage;
@@ -39,9 +52,9 @@ public class KbIngestionService(AppDbContext db, EmbeddingClient embeddingClient
                 usage.InputTokenCount,
                 0,
                 0,
-                null, // TODO: Retrieve and add userId 
+                null, // TODO: Retrieve and add userId
                 ct
-                );
+            );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

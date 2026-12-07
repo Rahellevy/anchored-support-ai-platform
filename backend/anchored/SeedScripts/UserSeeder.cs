@@ -19,7 +19,13 @@ public static class UserSeeder
     private const string DefaultTestPassword = "Anchor3dTest!";
 
     /// <summary>An extra test account. Patients name their therapist by email (null = unassigned).</summary>
-    private record TestUser(string Email, string FirstName, string LastName, string Role, string? TherapistEmail = null);
+    private record TestUser(
+        string Email,
+        string FirstName,
+        string LastName,
+        string Role,
+        string? TherapistEmail = null
+    );
 
     // The main therapist (Seed:Therapist:Email) is "main"; it's resolved from config at runtime.
     private const string MainTherapist = "main";
@@ -28,12 +34,10 @@ public static class UserSeeder
     [
         // Admin
         new("sam.patel@anchored.com", "Sam", "Patel", Roles.Admin),
-
         // Therapists (listed before patients so they exist when patients are assigned)
         new("alex.kim@anchored.com", "Alex", "Kim", Roles.Therapist),
         new("priya.shah@anchored.com", "Priya", "Shah", Roles.Therapist),
         new("daniel.ortiz@anchored.com", "Daniel", "Ortiz", Roles.Therapist),
-
         // Patients: spread across therapists, two unassigned for testing the Users page
         new("sam.rivera@anchored.com", "Sam", "Rivera", Roles.Patient, MainTherapist),
         new("priya.nair@anchored.com", "Priya", "Nair", Roles.Patient, MainTherapist),
@@ -45,6 +49,27 @@ public static class UserSeeder
         new("avery.quinn@anchored.com", "Avery", "Quinn", Roles.Patient),
     ];
 
+    /// <summary>
+    /// Production: only the roles and one admin account (Seed:Admin:Email / Seed:Admin:Password from the
+    /// server's .env.prod). No demo therapist/patient and no test accounts.
+    /// </summary>
+    public static async Task SeedProductionAsync(IServiceProvider services)
+    {
+        var roles = services.GetRequiredService<RoleManager<IdentityRole>>();
+        var config = services.GetRequiredService<IConfiguration>();
+        var users = services.GetRequiredService<UserManager<AppUser>>();
+        var db = services.GetRequiredService<AppDbContext>();
+
+        await EnsureRolesAsync(roles);
+
+        var admin = await AddUser(Roles.Admin, config, users);
+        await EnsureProfileAsync(db, admin.Id, Roles.Admin, therapistId: null);
+        await db.SaveChangesAsync();
+
+        s_log.Information("Production seed complete: roles and the admin account exist");
+    }
+
+    /// <summary>Development: roles, the three main accounts and the extra test accounts.</summary>
     public static async Task SeedAsync(IServiceProvider services)
     {
         s_log.Information("Seeding database with users");
@@ -54,16 +79,7 @@ public static class UserSeeder
         var users = services.GetRequiredService<UserManager<AppUser>>();
         var db = services.GetRequiredService<AppDbContext>();
 
-        foreach (var role in Roles.All)
-        {
-            if (!await roles.RoleExistsAsync(role))
-            {
-                var result = await roles.CreateAsync(new IdentityRole(role));
-                if (!result.Succeeded)
-                    throw new InvalidOperationException("Could not create role " + role + ": " +
-                        string.Join("; ", result.Errors.Select(e => e.Description)));
-            }
-        }
+        await EnsureRolesAsync(roles);
 
         // ----- Main accounts (credentials from config) -----
         var admin = await AddUser(Roles.Admin, config, users);
@@ -77,7 +93,8 @@ public static class UserSeeder
 
         // ----- Extra test accounts (one shared password) -----
         var testPassword = config["Seed:TestUsersPassword"];
-        if (string.IsNullOrWhiteSpace(testPassword)) testPassword = DefaultTestPassword;
+        if (string.IsNullOrWhiteSpace(testPassword))
+            testPassword = DefaultTestPassword;
 
         var idsByEmail = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -86,8 +103,14 @@ public static class UserSeeder
 
         foreach (var testUser in TestUsers)
         {
-            var user = await CreateUserAsync(users, testUser.Email, testPassword, testUser.FirstName,
-                testUser.LastName, testUser.Role);
+            var user = await CreateUserAsync(
+                users,
+                testUser.Email,
+                testPassword,
+                testUser.FirstName,
+                testUser.LastName,
+                testUser.Role
+            );
             idsByEmail[testUser.Email] = user.Id;
 
             var therapistId = testUser.TherapistEmail is { } email ? idsByEmail[email] : null;
@@ -99,6 +122,24 @@ public static class UserSeeder
 
         // Never log the password itself; it's Seed:TestUsersPassword, or DefaultTestPassword above.
         s_log.Information("Seed data complete: main accounts plus {Count} test accounts", TestUsers.Length);
+    }
+
+    private static async Task EnsureRolesAsync(RoleManager<IdentityRole> roles)
+    {
+        foreach (var role in Roles.All)
+        {
+            if (!await roles.RoleExistsAsync(role))
+            {
+                var result = await roles.CreateAsync(new IdentityRole(role));
+                if (!result.Succeeded)
+                    throw new InvalidOperationException(
+                        "Could not create role "
+                            + role
+                            + ": "
+                            + string.Join("; ", result.Errors.Select(e => e.Description))
+                    );
+            }
+        }
     }
 
     /// <summary>One of the three main accounts, with email and password from config (Seed:{role}:...).</summary>
@@ -116,15 +157,21 @@ public static class UserSeeder
             Roles.Admin => ("Riley", "Chen"),
             Roles.Therapist => ("Morgan", "Hale"),
             Roles.Patient => ("Jordan", "Avery"),
-            _ => throw new Exception($"No role exists for {role}")
+            _ => throw new Exception($"No role exists for {role}"),
         };
 
         return await CreateUserAsync(users, userEmail, userPassword, firstName, lastName, role);
     }
 
     /// <summary>Creates the user and adds the role, or returns the existing user with that email.</summary>
-    private static async Task<AppUser> CreateUserAsync(UserManager<AppUser> users, string email, string password,
-        string firstName, string lastName, string role)
+    private static async Task<AppUser> CreateUserAsync(
+        UserManager<AppUser> users,
+        string email,
+        string password,
+        string firstName,
+        string lastName,
+        string role
+    )
     {
         if (await users.FindByEmailAsync(email) is { } existingUser)
         {
@@ -136,19 +183,28 @@ public static class UserSeeder
 
         s_log.Information("Seeding {Role} {Email}", role, email);
 
-        var user = new AppUser { UserName = email, Email = email, FirstName = firstName, LastName = lastName };
+        var user = new AppUser
+        {
+            UserName = email,
+            Email = email,
+            FirstName = firstName,
+            LastName = lastName,
+        };
         var created = await users.CreateAsync(user, password);
         if (!created.Succeeded)
         {
             throw new InvalidOperationException(
-                $"Seeding {email} failed: " + string.Join("; ", created.Errors.Select(e => e.Description)));
+                $"Seeding {email} failed: " + string.Join("; ", created.Errors.Select(e => e.Description))
+            );
         }
 
         var added = await users.AddToRoleAsync(user, role);
         if (!added.Succeeded)
         {
             throw new InvalidOperationException(
-                $"Could not assign role {role} to {email}: " + string.Join("; ", added.Errors.Select(e => e.Description)));
+                $"Could not assign role {role} to {email}: "
+                    + string.Join("; ", added.Errors.Select(e => e.Description))
+            );
         }
 
         return user;

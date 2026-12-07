@@ -9,7 +9,7 @@ namespace anchored.Services;
 public class KbIngestionWorker(KbIngestionQueue queue, IServiceScopeFactory scopes) : BackgroundService
 {
     private static ILogger s_log = Log.ForContext<KbIngestionWorker>();
-    
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await RequeuePendingAsync(stoppingToken);

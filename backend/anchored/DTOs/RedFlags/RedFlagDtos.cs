@@ -20,42 +20,22 @@ public record RedFlagRuleResponse(
         new(r.Id, r.Name, r.Pattern, r.MatchType, r.Severity, r.Enabled, r.CreatedAt);
 }
 
-
 public record CreateRedFlagRequest(
-    [Required]
-    [MaxLength(100)]
-    string Name,
-    
-    [Required]
-    [MaxLength(500)]
-    string Pattern,
-    
-    [JsonConverter(typeof(StringEnumConverter))]
-    MatchType MatchType,
-    
-    [JsonConverter(typeof(StringEnumConverter))]
-    Severity Severity
-    );
-
+    [Required] [MaxLength(100)] string Name,
+    [Required] [MaxLength(500)] string Pattern,
+    [JsonConverter(typeof(StringEnumConverter))] MatchType MatchType,
+    [JsonConverter(typeof(StringEnumConverter))] Severity Severity
+);
 
 public record UpdatedRedFlagRequest(
     int Id,
-    
     string Name,
-    
-    [Required] 
-    [MaxLength(500)] 
-    string Pattern,
-
-    [JsonConverter(typeof(StringEnumConverter))]
-    MatchType MatchType,
-
-    [JsonConverter(typeof(StringEnumConverter))]
-    Severity Severity,
-
+    [Required] [MaxLength(500)] string Pattern,
+    [JsonConverter(typeof(StringEnumConverter))] MatchType MatchType,
+    [JsonConverter(typeof(StringEnumConverter))] Severity Severity,
     bool Enabled
 );
-    
+
 public record RedFlagMatch(
     int RuleId,
     string Name,
@@ -63,4 +43,4 @@ public record RedFlagMatch(
     MatchType MatchType,
     Severity Severity,
     string? Reason = null
-    );
+);

@@ -7,6 +7,7 @@ public class PatientProfile
 {
     public string UserId { get; set; } = null!;
     public AppUser User { get; set; } = null!;
+
     // public DateOnly DateOfBirth { get; set; }
     public string? AssignedTherapistId { get; set; }
     public TherapistProfile? AssignedTherapist { get; set; }
@@ -33,15 +34,17 @@ public class PatientProfileConfiguration : IEntityTypeConfiguration<PatientProfi
     {
         builder.ToTable("patient_profiles");
         builder.HasKey(p => p.UserId);
-        builder.HasOne(p => p.User)
+        builder
+            .HasOne(p => p.User)
             .WithOne(u => u.PatientProfile)
             .HasForeignKey<PatientProfile>(p => p.UserId)
-            .OnDelete(DeleteBehavior.Cascade);              // delete user -> delete profile
+            .OnDelete(DeleteBehavior.Cascade); // delete user -> delete profile
 
-        builder.HasOne(p => p.AssignedTherapist)
+        builder
+            .HasOne(p => p.AssignedTherapist)
             .WithMany(t => t.Patients)
             .HasForeignKey(p => p.AssignedTherapistId)
-            .OnDelete(DeleteBehavior.SetNull);             // therapist leaves -> patient unassigned
+            .OnDelete(DeleteBehavior.SetNull); // therapist leaves -> patient unassigned
 
         builder.HasOne(p => p.FirstUseDisclosureAck);
 
@@ -55,7 +58,8 @@ public class TherapistProfileConfiguration : IEntityTypeConfiguration<TherapistP
     {
         builder.ToTable("therapist_profiles");
         builder.HasKey(t => t.UserId);
-        builder.HasOne(t => t.User)
+        builder
+            .HasOne(t => t.User)
             .WithOne(u => u.TherapistProfile)
             .HasForeignKey<TherapistProfile>(t => t.UserId)
             .OnDelete(DeleteBehavior.Cascade);
@@ -68,7 +72,8 @@ public class AdminProfileConfiguration : IEntityTypeConfiguration<AdminProfile>
     {
         builder.ToTable("admin_profiles");
         builder.HasKey(a => a.UserId);
-        builder.HasOne(a => a.User)
+        builder
+            .HasOne(a => a.User)
             .WithOne(u => u.AdminProfile)
             .HasForeignKey<AdminProfile>(a => a.UserId)
             .OnDelete(DeleteBehavior.Cascade);

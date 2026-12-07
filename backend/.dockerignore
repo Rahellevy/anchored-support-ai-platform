@@ -2,3 +2,8 @@
 **/obj/
 **/.idea/
 **/*.user
+
+node_modules
+dist
+coverage
+.env*.local
