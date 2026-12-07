@@ -62,7 +62,7 @@ help:
 	@echo "  make start-anchored-app            Start all services (builds if needed)"
 	@echo "  make start-anchored-app-clean      Force rebuild and start all services"
 	@echo "  make stop-anchored-app             Stop all services"
-	@echo "  make remove-anchored-app           Stop all services and removes volumes"
+	@echo "  make remove-anchored-app           Stop everything and DELETE all local data (local only)"
 	@echo "  make restart-anchored-app          Restart all services"
 	@echo "  make restart-server                Restart only the backend service"
 	@echo "  make restart-frontend              Restart only the client service"
@@ -174,7 +174,11 @@ stop-anchored-app: docker-start
 	
 .PHONY: nuke-anchored-app
 nuke-anchored-app: docker-start
-	@echo "$(CYAN)► Stopping all services...$(RESET)"
+	@if [ "$(ENV)" = "prod" ]; then \
+	    echo "$(RED)✖ nuke-anchored-app is local only: it would delete the production database.$(RESET)"; \
+        exit 1; \
+    fi
+	@echo "$(CYAN)► Stopping all services and deleting their data...$(RESET)"
 	@$(COMPOSE) down -v
 	@echo "$(GREEN)✔ All services stopped.$(RESET)"
 	@echo "$(GREEN)✔ All volumes removed.$(RESET)"
