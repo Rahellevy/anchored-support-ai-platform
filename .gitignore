@@ -45,3 +45,5 @@ replay_pid*
 
 # Local HTTPS root certificate exported by `make trust-local-cert`
 caddy-root.crt
+
+MERGE_NOTES.md

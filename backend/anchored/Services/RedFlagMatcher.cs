@@ -143,6 +143,10 @@ public class RedFlagMatcher(AppDbContext db, ChatClient chat, AiUsageRecorder us
         if (matchType == MatchType.Llm)
             return string.IsNullOrWhiteSpace(pattern) ? "Describe what the rule should catch" : null;
 
+        // A blank phrase would build a regex that matches next to any punctuation, flagging most messages
+        if (string.IsNullOrWhiteSpace(pattern))
+            return "Enter the phrase to look for";
+
         try
         {
             BuildRegex(pattern);
@@ -154,6 +158,7 @@ public class RedFlagMatcher(AppDbContext db, ChatClient chat, AiUsageRecorder us
         }
     }
 
-    private static Regex BuildRegex(string pattern) =>
+    /// <summary>Whole-word, case-insensitive match for a phrase. Internal so the tests can use it.</summary>
+    internal static Regex BuildRegex(string pattern) =>
         new Regex($@"(?<!\w){Regex.Escape(pattern)}(?!\w)", RegexOptions.IgnoreCase, RegexTimeout);
 }

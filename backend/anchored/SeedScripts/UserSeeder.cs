@@ -17,7 +17,7 @@ public static class UserSeeder
     private static readonly ILogger s_log = Log.ForContext(typeof(UserSeeder));
 
     /// <summary>Used for every extra test account unless Seed:TestUsersPassword is set.</summary>
-    private const string DefaultTestPassword = "v;
+    private const string DefaultTestPassword = "Anchor3dTest!";
 
     /// <summary>An extra test account. Patients name their therapist by email (null = unassigned).</summary>
     private record TestUser(string Email, string FirstName, string LastName, string Role, string? TherapistEmail = null);
