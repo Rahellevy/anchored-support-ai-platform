@@ -73,18 +73,23 @@ More test accounts (extra therapists, assigned and unassigned patients) are crea
 | `make format` / `make format-check` | Format code / check it like CI does |
 | `make help` | List all commands |
 
-### Frontend with hot reload
+### Optional: Frontend with hot reload
 
-Run the API in Docker and the React app with Vite, so changes appear instantly:
+You don't need this to run or test the app. `make start-anchored-app` already serves the frontend at
+https://localhost, and `npm test` runs the frontend tests without it.
+
+The Docker frontend is a built copy, so it only shows your changes after
+`make start-anchored-app` rebuilds it. With Vite's dev server, changes show in the browser as soon as you save:
 
 ```bash
-make start-anchored-app        # the local stack publishes the API on localhost:8080
-cd frontend && npm run dev     # http://localhost:5173 (Vite proxies /api and /hubs to :8080)
+make start-anchored-app        # the API runs in Docker on localhost:8080
+cd frontend && npm run dev     # open http://localhost:5173 (Vite forwards /api and /hubs to :8080)
 ```
 
-**Without a backend:** create `frontend/.env.development.local` containing `VITE_MOCK_AUTH=true` and restart
-`npm run dev`. Any password works; the email prefix picks the role (`admin@…`, `patient@…`, anything else = therapist).
-Chat sending needs the real backend. Mock mode only works under `npm run dev`, never in a build.
+**Without the backend** (UI work only): create `frontend/.env.development.local` containing `VITE_MOCK_AUTH=true`,
+then restart `npm run dev`. The app uses fake data: any password works, and the email picks the role
+(`admin@…`, `patient@…`, anything else = therapist). Sending chat messages still needs the real backend.
+Mock mode only works under `npm run dev`, never in a Docker or production build.
 
 ### Optional: run the API outside Docker (for debugging)
 
