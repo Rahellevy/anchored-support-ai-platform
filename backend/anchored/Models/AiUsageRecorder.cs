@@ -9,7 +9,15 @@ public class AiUsageRecorder(AppDbContext db, IOptions<AiPricingOptions> pricing
 {
     private static readonly ILogger s_log = Log.ForContext<AiUsageRecorder>();
 
-    public async Task RecordAsync(AiPurpose purpose, string model, int input, int cached, int output, string? userId, CancellationToken ct)
+    public async Task RecordAsync(
+        AiPurpose purpose,
+        string model,
+        int input,
+        int cached,
+        int output,
+        string? userId,
+        CancellationToken ct
+    )
     {
         if (!pricing.Value.Models.TryGetValue(model, out var price))
         {
@@ -17,19 +25,25 @@ public class AiUsageRecorder(AppDbContext db, IOptions<AiPricingOptions> pricing
             price = new ModelPrice();
         }
 
-        var cost = ((input - cached) * price.InputPerMillion + cached * price.CachedInputPerMillion
-                                                             + output * price.OutputPerMillion) / 1_000_000m;
+        var cost =
+            (
+                (input - cached) * price.InputPerMillion
+                + cached * price.CachedInputPerMillion
+                + output * price.OutputPerMillion
+            ) / 1_000_000m;
 
-        db.AiUsages.Add(new AiUsage
-        {
-            Purpose = purpose,
-            Model = model,
-            InputTokens = input,
-            CachedInputTokens = cached,
-            OutputTokens = output,
-            CostUsd = cost,
-            UserId = userId
-        });
+        db.AiUsages.Add(
+            new AiUsage
+            {
+                Purpose = purpose,
+                Model = model,
+                InputTokens = input,
+                CachedInputTokens = cached,
+                OutputTokens = output,
+                CostUsd = cost,
+                UserId = userId,
+            }
+        );
         await db.SaveChangesAsync(ct);
     }
 }

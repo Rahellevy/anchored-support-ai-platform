@@ -6,8 +6,7 @@ namespace anchored.Tests;
 public class TextChunkerTests
 {
     [Test]
-    public void EmptyText_GivesNoChunks() =>
-        Assert.That(TextChunker.Chunk(""), Is.Empty);
+    public void EmptyText_GivesNoChunks() => Assert.That(TextChunker.Chunk(""), Is.Empty);
 
     [Test]
     public void ShortText_IsOneChunk()
@@ -36,7 +35,9 @@ public class TextChunkerTests
     [Test]
     public void WindowsLineEndings_StillSplitParagraphs()
     {
-        var chunks = TextChunker.Chunk($"{new string('a', 30)}\r\n\r\n{new string('b', 30)}", maxChars: 50, overlap: 0).ToList();
+        var chunks = TextChunker
+            .Chunk($"{new string('a', 30)}\r\n\r\n{new string('b', 30)}", maxChars: 50, overlap: 0)
+            .ToList();
 
         Assert.That(chunks, Has.Count.EqualTo(2));
     }

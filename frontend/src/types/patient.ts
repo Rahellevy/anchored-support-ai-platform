@@ -4,16 +4,16 @@
  * on /therapist/patients/:patientId.
  */
 export interface Patient {
-  id: string
-  name: string
+  id: string;
+  name: string;
   /** ISO date-time of the latest message, or null if the patient has never chatted. */
-  lastMessageAt: string | null
+  lastMessageAt: string | null;
   /** Messages the patient sent in the last 7 days. */
-  messagesLast7Days: number
+  messagesLast7Days: number;
   /** Open (unacknowledged) alerts by severity. */
-  highFlags: number
-  medFlags: number
+  highFlags: number;
+  medFlags: number;
   /** True when any conversation has patient messages newer than its last review. */
-  needsReview: boolean
-  lastReviewedAt: string | null
+  needsReview: boolean;
+  lastReviewedAt: string | null;
 }

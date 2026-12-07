@@ -1,18 +1,23 @@
-import type { ReactNode } from 'react'
-import styles from './PageHeader.module.css'
+import type { ReactNode } from "react";
+import styles from "./PageHeader.module.css";
 
 /**
  * Title block at the top of a page, with optional controls on the right.
  *   <PageHeader title="Alerts to review" description="..." actions={<Button>...</Button>} />
  */
 interface PageHeaderProps {
-  title: string
-  eyebrow?: string
-  description?: ReactNode
-  actions?: ReactNode
+  title: string;
+  eyebrow?: string;
+  description?: ReactNode;
+  actions?: ReactNode;
 }
 
-export function PageHeader({ title, eyebrow, description, actions }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  eyebrow,
+  description,
+  actions,
+}: PageHeaderProps) {
   return (
     <div className={styles.header}>
       <div>
@@ -22,5 +27,5 @@ export function PageHeader({ title, eyebrow, description, actions }: PageHeaderP
       </div>
       {actions && <div className={styles.actions}>{actions}</div>}
     </div>
-  )
+  );
 }

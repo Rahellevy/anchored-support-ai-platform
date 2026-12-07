@@ -8,7 +8,7 @@ namespace anchored.Setup;
 public class OpenAiOptions
 {
     public const string Section = "OpenAI";
-    
+
     [Required]
     public string ApiKey { get; init; } = "";
 
@@ -31,7 +31,7 @@ public static class ChatFeature
             var o = sp.GetRequiredService<IOptions<OpenAiOptions>>().Value;
             return new ChatClient(o.ChatModel, o.ApiKey);
         });
-        
+
         services.AddScoped<IChatResponder, OpenAiChatResponder>();
 
         return services;

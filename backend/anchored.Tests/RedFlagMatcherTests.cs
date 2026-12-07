@@ -41,8 +41,7 @@ public class RedFlagMatcherTests
     [TestCase("end it all.", ExpectedResult = true)] // punctuation after the phrase
     [TestCase("\"end it all\" is what they said", ExpectedResult = true)]
     [TestCase("I want to end it", ExpectedResult = false)] // only part of the phrase
-    public bool PhraseMatchesWholePhrase(string message) =>
-        RedFlagMatcher.BuildRegex("end it all").IsMatch(message);
+    public bool PhraseMatchesWholePhrase(string message) => RedFlagMatcher.BuildRegex("end it all").IsMatch(message);
 
     [TestCase("I don't want to kill time today", ExpectedResult = true)]
     [TestCase("my cooking skills are improving", ExpectedResult = false)] // "kill" inside "skills"

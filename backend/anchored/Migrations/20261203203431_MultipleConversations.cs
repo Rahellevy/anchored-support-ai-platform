@@ -10,28 +10,26 @@ namespace anchored.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_conversations_PatientId",
-                table: "conversations");
+            migrationBuilder.DropIndex(name: "IX_conversations_PatientId", table: "conversations");
 
             migrationBuilder.CreateIndex(
                 name: "IX_conversations_PatientId_LastMessageAt",
                 table: "conversations",
-                columns: new[] { "PatientId", "LastMessageAt" });
+                columns: new[] { "PatientId", "LastMessageAt" }
+            );
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropIndex(
-                name: "IX_conversations_PatientId_LastMessageAt",
-                table: "conversations");
+            migrationBuilder.DropIndex(name: "IX_conversations_PatientId_LastMessageAt", table: "conversations");
 
             migrationBuilder.CreateIndex(
                 name: "IX_conversations_PatientId",
                 table: "conversations",
                 column: "PatientId",
-                unique: true);
+                unique: true
+            );
         }
     }
 }

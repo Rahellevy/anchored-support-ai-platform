@@ -1,20 +1,23 @@
-import { Link, useParams } from 'react-router-dom'
-import { PageHeader } from '../components/PageHeader'
-import { DocumentDetails } from '../features/knowledgeBase/DocumentDetails'
-import { AiUseBadge, DocumentStatusBadge } from '../features/knowledgeBase/DocumentsTable'
-import { UploadDocumentForm } from '../features/knowledgeBase/UploadDocumentForm'
-import { useDocument } from '../hooks/useKnowledgeBase.ts'
-import styles from '../features/knowledgeBase/knowledgeBase.module.css'
+import { Link, useParams } from "react-router-dom";
+import { PageHeader } from "../components/PageHeader";
+import { DocumentDetails } from "../features/knowledgeBase/DocumentDetails";
+import {
+  AiUseBadge,
+  DocumentStatusBadge,
+} from "../features/knowledgeBase/DocumentsTable";
+import { UploadDocumentForm } from "../features/knowledgeBase/UploadDocumentForm";
+import { useDocument } from "../hooks/useKnowledgeBase.ts";
+import styles from "../features/knowledgeBase/knowledgeBase.module.css";
 
 const backLink = (
   <Link to="/admin/knowledge-base" className={styles.backLink}>
     ← Knowledge base
   </Link>
-)
+);
 
 /** /admin/knowledge-base/new (upload) and /admin/knowledge-base/:documentId (details + preview). */
 export function KnowledgeBaseDocumentPage() {
-  const { documentId } = useParams()
+  const { documentId } = useParams();
 
   if (!documentId) {
     return (
@@ -27,24 +30,24 @@ export function KnowledgeBaseDocumentPage() {
         />
         <UploadDocumentForm />
       </>
-    )
+    );
   }
 
-  return <ExistingDocument id={Number(documentId)} />
+  return <ExistingDocument id={Number(documentId)} />;
 }
 
 function ExistingDocument({ id }: { id: number }) {
-  const { data: document, isPending, isError } = useDocument(id)
+  const { data: document, isPending, isError } = useDocument(id);
 
-  if (isPending && Number.isFinite(id)) return <p>Loading document…</p>
-  if (isError) return <p role="alert">The document couldn't be loaded.</p>
+  if (isPending && Number.isFinite(id)) return <p>Loading document…</p>;
+  if (isError) return <p role="alert">The document couldn't be loaded.</p>;
   if (!document) {
     return (
       <>
         {backLink}
         <p>This document doesn't exist.</p>
       </>
-    )
+    );
   }
 
   return (
@@ -63,5 +66,5 @@ function ExistingDocument({ id }: { id: number }) {
       {/* key: a different document gets a fresh form */}
       <DocumentDetails key={document.id} document={document} />
     </>
-  )
+  );
 }

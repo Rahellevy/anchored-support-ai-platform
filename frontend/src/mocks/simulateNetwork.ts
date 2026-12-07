@@ -5,12 +5,13 @@
  */
 
 /** Small delay so loading states are visible, like a real request. */
-export const simulateNetwork = (ms = 200) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+export const simulateNetwork = (ms = 200) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** ISO timestamp `daysAgo` days before today at hour:minute (local time). Keeps "Today"/"Yesterday" labels true. */
 export function at(daysAgo: number, hour: number, minute: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() - daysAgo)
-  date.setHours(hour, minute, 0, 0)
-  return date.toISOString()
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  date.setHours(hour, minute, 0, 0);
+  return date.toISOString();
 }

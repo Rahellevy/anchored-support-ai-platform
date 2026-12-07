@@ -4,7 +4,6 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 
-
 namespace anchored.Helpers;
 
 public static class TextExtractor
@@ -18,9 +17,9 @@ public static class TextExtractor
             ".txt" or ".md" => await File.ReadAllTextAsync(path, ct),
             ".pdf" => ExtractPdf(path),
             ".docx" => ExtractDocx(path),
-            var ext => throw new NotSupportedException($"Unsupported file type '{ext}'.")
+            var ext => throw new NotSupportedException($"Unsupported file type '{ext}'."),
         };
-        
+
         // A scanned PDF is just images, so extraction "succeeds" with no text
         if (string.IsNullOrWhiteSpace(text))
             throw new InvalidOperationException("No text could be extracted. Is it a scanned document?");
@@ -45,11 +44,12 @@ public static class TextExtractor
     {
         using var doc = WordprocessingDocument.Open(path, isEditable: false);
         var body = doc.MainDocumentPart?.Document?.Body;
-        if (body is null) return "";
+        if (body is null)
+            return "";
 
-        return string.Join("\n\n", body.Descendants<Paragraph>()
-            .Select(p => p.InnerText)
-            .Where(t => !string.IsNullOrWhiteSpace(t)));
-
+        return string.Join(
+            "\n\n",
+            body.Descendants<Paragraph>().Select(p => p.InnerText).Where(t => !string.IsNullOrWhiteSpace(t))
+        );
     }
 }

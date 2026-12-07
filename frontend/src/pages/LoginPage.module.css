@@ -7,7 +7,11 @@
   padding: 24px;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 65% 60% at 50% 50%, rgb(var(--color-rose-rgb) / 0.9), transparent 75%),
+    radial-gradient(
+      ellipse 65% 60% at 50% 50%,
+      rgb(var(--color-rose-rgb) / 0.9),
+      transparent 75%
+    ),
     var(--bg-page);
 }
 

@@ -8,10 +8,8 @@ public sealed record CreateManagedUserRequest(
     string LastName,
     string Email,
     string Password,
-    string Role);
+    string Role
+);
 
 /// <summary>Request body for updating an account's name and email.</summary>
-public sealed record UpdateManagedUserRequest(
-    string FirstName,
-    string LastName,
-    string Email);
+public sealed record UpdateManagedUserRequest(string FirstName, string LastName, string Email);

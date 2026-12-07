@@ -16,9 +16,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
     public DbSet<KbChunk> KbChunks => Set<KbChunk>();
     public DbSet<AiUsage> AiUsages => Set<AiUsage>();
     public DbSet<Alert> Alerts => Set<Alert>();
-    
+
     // public DbSet<DisclosureAcceptance> DisclosureAcceptances => Set<DisclosureAcceptance>();
-    
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // builds the Identity tables

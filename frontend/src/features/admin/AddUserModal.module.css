@@ -1,107 +1,110 @@
 /* "Add user" dialog on the admin Users page. Same look as the other dialogs and cards. */
 
 .dialog {
-    width: calc(100% - 32px); /* 16px gutter on phones */
-    max-width: 520px;
-    padding: 28px 32px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-card);
-    background: #fffaf8;
-    color: var(--color-text);
-    font-family: var(--font-family);
+  width: calc(100% - 32px); /* 16px gutter on phones */
+  max-width: 520px;
+  padding: 28px 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: #fffaf8;
+  color: var(--color-text);
+  font-family: var(--font-family);
 }
 .dialog::backdrop {
-    background: rgba(74, 47, 54, 0.4);
+  background: rgba(74, 47, 54, 0.4);
 }
 
 /* ----- Title + close button ----- */
 .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
 }
 .title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: var(--color-plum);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-plum);
 }
 .close {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    font-size: 1.5rem;
-    line-height: 1;
-    color: var(--color-text-muted);
-    cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--color-text-muted);
+  cursor: pointer;
 }
 .close:hover {
-    background: var(--color-blush);
-    color: var(--color-plum);
+  background: var(--color-blush);
+  color: var(--color-plum);
 }
 
 /* ----- Fields ----- */
 .row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)); /* first + last name side by side */
-    gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(
+    2,
+    minmax(0, 1fr)
+  ); /* first + last name side by side */
+  gap: 16px;
 }
 .field {
-    margin-bottom: 16px;
+  margin-bottom: 16px;
 }
 .field label {
-    display: block;
-    margin-bottom: 6px;
-    font-size: 0.85rem;
-    color: var(--color-text-muted);
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }
 .input {
-    width: 100%;
-    padding: 10px 14px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-input);
-    background: #fff;
-    font: inherit;
-    font-size: 0.95rem;
-    color: var(--color-text);
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--color-text);
 }
 .input:focus-visible {
-    outline: 2px solid var(--color-plum);
-    outline-offset: 1px;
+  outline: 2px solid var(--color-plum);
+  outline-offset: 1px;
 }
 .hint {
-    margin-top: 6px;
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
 }
 
 /* ----- Error + buttons ----- */
 .error {
-    margin-bottom: 16px;
-    padding: 10px 14px;
-    border-radius: var(--radius-small);
-    background: rgba(155, 28, 49, 0.08);
-    font-size: 0.9rem;
-    color: var(--color-danger);
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius-small);
+  background: rgba(155, 28, 49, 0.08);
+  font-size: 0.9rem;
+  color: var(--color-danger);
 }
 .actions {
-    display: flex;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
 }
 
 @media (max-width: 520px) {
-    .dialog {
-        padding: 22px 20px;
-    }
-    .row {
-        grid-template-columns: minmax(0, 1fr); /* stack the name fields */
-        gap: 0;
-    }
+  .dialog {
+    padding: 22px 20px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr); /* stack the name fields */
+    gap: 0;
+  }
 }

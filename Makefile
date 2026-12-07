@@ -80,6 +80,10 @@ help:
 	@echo ""
 	@echo "$(BOLD)Tests$(RESET)"
 	@echo "  make test                          Run frontend (Jest) and backend (NUnit) unit tests"
+	@echo ""
+	@echo "$(BOLD)Formatting$(RESET)"
+	@echo "  make format                        Format frontend (Prettier) and backend (CSharpier)"
+	@echo "  make format-check                  Check formatting, like the GitHub workflow"
 	
 # ============================================================
 #  DOCKER — cross-platform startup guard
@@ -256,3 +260,17 @@ trust-local-cert: docker-start
 	    sudo cp caddy-root.crt /usr/local/share/ca-certificates/caddy-local.crt && sudo update-ca-certificates; \
 	fi
 	@echo "$(GREEN)✔ Trusted. Restart your browser, then open https://localhost$(RESET)"
+
+
+# ============================================================
+#  FORMATTING (same checks as the GitHub "Formatting" workflow)
+# ============================================================
+
+.PHONY: format format-check
+format: ## Format frontend (Prettier) and backend (CSharpier)
+	cd frontend && npm run format
+	cd backend && dotnet tool restore && dotnet csharpier format .
+
+format-check: ## Check formatting without changing files
+	cd frontend && npm run format:check
+	cd backend && dotnet tool restore && dotnet csharpier check .

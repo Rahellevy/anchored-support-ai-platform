@@ -1,20 +1,20 @@
-import { useNavigate } from 'react-router-dom'
-import { Button } from '../components/Button'
-import styles from './PlaceholderPage.module.css'
-import {useAuth} from "../hooks/useAuth.ts";
+import { useNavigate } from "react-router-dom";
+import { Button } from "../components/Button";
+import styles from "./PlaceholderPage.module.css";
+import { useAuth } from "../hooks/useAuth.ts";
 
 /**
  * Stand-in for pages that aren't built yet (patient chat, admin, alerts),
  * so every role has a page to land on after login. Replace as real pages are built.
  */
-export const PlaceholderPage = ({ title }: { title: string })=> {
-  const { logout } = useAuth()
-  const navigate = useNavigate()
+export const PlaceholderPage = ({ title }: { title: string }) => {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
 
-  const handleLogout = async ()=> {
-    await logout()
-    navigate('/login', { replace: true })
-  }
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <main className={styles.page}>
@@ -31,5 +31,5 @@ export const PlaceholderPage = ({ title }: { title: string })=> {
         </div>
       </section>
     </main>
-  )
-}
+  );
+};

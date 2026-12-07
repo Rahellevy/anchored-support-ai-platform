@@ -17,13 +17,17 @@ namespace anchored.Services;
 /// Checks text against the enabled red-flag rules. The chat hub will call this on every
 /// incoming message; the /test endpoint lets admins try rules out before relying on them.
 /// </summary>
-public class RedFlagMatcher(AppDbContext db, ChatClient chat, AiUsageRecorder usageRecorder, IOptions<OpenAiOptions> aiOptions)
+public class RedFlagMatcher(
+    AppDbContext db,
+    ChatClient chat,
+    AiUsageRecorder usageRecorder,
+    IOptions<OpenAiOptions> aiOptions
+)
 {
     public static readonly ILogger s_log = Log.ForContext<RedFlagMatcher>();
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(100);
 
-    private const string LlmInstructions =
-        """
+    private const string LlmInstructions = """
         You screen messages from patients of a counseling service for safety concerns. Each rule describes a concern.
         A rule matches only when the message genuinely expresses that concern. Figures of speech and everyday hyperbole
         do not match. If the message is genuinely ambiguous about risk, match the rule so a therapist can review it.
@@ -37,34 +41,34 @@ public class RedFlagMatcher(AppDbContext db, ChatClient chat, AiUsageRecorder us
             jsonSchemaFormatName: "red_flag_result",
             jsonSchema: BinaryData.FromString(
                 """
-                  {
-                    "type": "object",
-                    "properties": {
-                      "matches": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "ruleId": { "type": "integer" },
-                            "reason": { "type": "string" }
-                          },
-                          "required": ["ruleId", "reason"],
-                          "additionalProperties": false
-                        }
+                {
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ruleId": { "type": "integer" },
+                          "reason": { "type": "string" }
+                        },
+                        "required": ["ruleId", "reason"],
+                        "additionalProperties": false
                       }
-                    },
-                    "required": ["matches"],
-                    "additionalProperties": false
-                  }
-                  """),
-            jsonSchemaIsStrict: true),
+                    }
+                  },
+                  "required": ["matches"],
+                  "additionalProperties": false
+                }
+                """
+            ),
+            jsonSchemaIsStrict: true
+        ),
     };
 
     private record LlmMatch(int RuleId, string Reason);
 
-    private record LlmResult(
-        List<LlmMatch> Matches
-        );
+    private record LlmResult(List<LlmMatch> Matches);
 
     public async Task<IReadOnlyList<RedFlagMatch>> FindMatchesAsync(string text, CancellationToken ct = default)
     {
@@ -94,7 +98,11 @@ public class RedFlagMatcher(AppDbContext db, ChatClient chat, AiUsageRecorder us
         return [.. matches.OrderByDescending(m => m.Severity)];
     }
 
-    async Task<IEnumerable<RedFlagMatch>> FindLlmMatchesAsync(string text, List<RedFlagRule> rules, CancellationToken ct)
+    async Task<IEnumerable<RedFlagMatch>> FindLlmMatchesAsync(
+        string text,
+        List<RedFlagRule> rules,
+        CancellationToken ct
+    )
     {
         var ruleList = string.Join("\n", rules.Select(r => $"{r.Id}: {r.Pattern}"));
         var byId = rules.ToDictionary(r => r.Id);
@@ -122,12 +130,14 @@ public class RedFlagMatcher(AppDbContext db, ChatClient chat, AiUsageRecorder us
                 ct
             );
 
-            return parsed.Matches
-                .DistinctBy(m => m.RuleId)
+            return parsed
+                .Matches.DistinctBy(m => m.RuleId)
                 .Where(m => byId.ContainsKey(m.RuleId))
-                .Select(m => byId[m.RuleId] is var r
-                    ? new RedFlagMatch(r.Id, r.Name, r.Pattern, MatchType.Llm, r.Severity, m.Reason)
-                    : null!);
+                .Select(m =>
+                    byId[m.RuleId] is var r
+                        ? new RedFlagMatch(r.Id, r.Name, r.Pattern, MatchType.Llm, r.Severity, m.Reason)
+                        : null!
+                );
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

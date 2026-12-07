@@ -24,13 +24,18 @@ public class ChatHub(AppDbContext db, IChatResponder responder, RedFlagMatcher r
     public async Task SendMessage(Guid conversationId, string content)
     {
         content = content.Trim();
-        if (content.Length is 0 or > 4000) throw new HubException("Message must be 1-4000 characters.");
+        if (content.Length is 0 or > 4000)
+            throw new HubException("Message must be 1-4000 characters.");
 
         var conversation = await GetOwnedConversationAsync(conversationId);
 
         // Save the patient's message, then broadcast it
         var message = new Message
-            { ConversationId = conversationId, Sender = MessageSender.Patient, Content = content };
+        {
+            ConversationId = conversationId,
+            Sender = MessageSender.Patient,
+            Content = content,
+        };
         db.Messages.Add(message);
         conversation.LastMessageAt = message.SentAt;
         await db.SaveChangesAsync();
@@ -52,16 +57,25 @@ public class ChatHub(AppDbContext db, IChatResponder responder, RedFlagMatcher r
         foreach (var match in matches)
         {
             var open = await db.Alerts.FirstOrDefaultAsync(a =>
-                a.ConversationId == conversationId && a.RuleId == match.RuleId && a.Status == AlertStatus.Open);
-            if (open is not null) open.RelatedMessages++;
+                a.ConversationId == conversationId && a.RuleId == match.RuleId && a.Status == AlertStatus.Open
+            );
+            if (open is not null)
+                open.RelatedMessages++;
             else
             {
-                db.Alerts.Add(new Alert
-                {
-                    PatientId = conversation.PatientId, ConversationId = conversationId,
-                    MessageId = message.Id, RuleId = match.RuleId, RuleName = match.Name,
-                    MatchType = match.MatchType, Severity = match.Severity, Reason = match.Reason
-                });
+                db.Alerts.Add(
+                    new Alert
+                    {
+                        PatientId = conversation.PatientId,
+                        ConversationId = conversationId,
+                        MessageId = message.Id,
+                        RuleId = match.RuleId,
+                        RuleName = match.Name,
+                        MatchType = match.MatchType,
+                        Severity = match.Severity,
+                        Reason = match.Reason,
+                    }
+                );
             }
         }
 
@@ -80,9 +94,16 @@ public class ChatHub(AppDbContext db, IChatResponder responder, RedFlagMatcher r
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             s_log.Error(ex, "AI reply failed for conversation {ConversationId}", conversationId);
-            throw new HubException("The AI service could not generate a response. Your message was saved; please try again.");
+            throw new HubException(
+                "The AI service could not generate a response. Your message was saved; please try again."
+            );
         }
-        var reply = new Message { ConversationId = conversationId, Sender = MessageSender.Assistant, Content = response.Text };
+        var reply = new Message
+        {
+            ConversationId = conversationId,
+            Sender = MessageSender.Assistant,
+            Content = response.Text,
+        };
         db.Messages.Add(reply);
         conversation.LastMessageAt = reply.SentAt;
         await db.SaveChangesAsync();

@@ -27,7 +27,8 @@ public class TextExtractorTests
     [Test]
     public void UnsupportedFileType_Throws() =>
         Assert.ThrowsAsync<NotSupportedException>(() =>
-            TextExtractor.ExtractAsync(_path, "malware.exe", CancellationToken.None));
+            TextExtractor.ExtractAsync(_path, "malware.exe", CancellationToken.None)
+        );
 
     [Test]
     public async Task FileWithNoText_Throws()
@@ -35,7 +36,8 @@ public class TextExtractorTests
         await File.WriteAllTextAsync(_path, "   \n\n  ");
 
         Assert.ThrowsAsync<InvalidOperationException>(() =>
-            TextExtractor.ExtractAsync(_path, "empty.txt", CancellationToken.None));
+            TextExtractor.ExtractAsync(_path, "empty.txt", CancellationToken.None)
+        );
     }
 
     [Test]

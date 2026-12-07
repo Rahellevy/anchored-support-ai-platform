@@ -8,7 +8,7 @@ public enum KbStatus
 {
     Pending,
     Ready,
-    Failed
+    Failed,
 }
 
 public enum KbCategory
@@ -60,7 +60,6 @@ public class KbOptions
     public string StoragePath { get; init; } = "/app/data/kb";
 }
 
-
 // DTOs
 public record KbDocumentDto(
     int Id,
@@ -73,11 +72,7 @@ public record KbDocumentDto(
     int ChunkCount
 );
 
-public record UpdateKbDocumentRequest(
-    string? Title,
-    KbCategory? Category,
-    bool? Enabled
-);
+public record UpdateKbDocumentRequest(string? Title, KbCategory? Category, bool? Enabled);
 
 public class KbDocumentConfiguration : IEntityTypeConfiguration<KbDocument>
 {
@@ -92,8 +87,7 @@ public class KbDocumentConfiguration : IEntityTypeConfiguration<KbDocument>
         builder.Property(d => d.Category).HasConversion<string>().HasMaxLength(30);
         builder.Property(d => d.Status).HasConversion<string>().HasMaxLength(20);
 
-        builder.HasOne<AppUser>().WithMany().HasForeignKey(d => d.UploadById)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<AppUser>().WithMany().HasForeignKey(d => d.UploadById).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(d => d.Status);
         builder.HasIndex(d => d.Category);
@@ -108,7 +102,9 @@ public class KbChunkConfiguration : IEntityTypeConfiguration<KbChunk>
         builder.Property(c => c.EmbeddingModel).HasMaxLength(100);
         builder.Property(c => c.Embedding).HasColumnType("vector(1536)"); // must match the embedding model
 
-        builder.HasOne(c => c.Document).WithMany(d => d.Chunks)
+        builder
+            .HasOne(c => c.Document)
+            .WithMany(d => d.Chunks)
             .HasForeignKey(c => c.DocumentId)
             .OnDelete(DeleteBehavior.Cascade);
 

@@ -1,6 +1,6 @@
-import type { ButtonHTMLAttributes } from 'react'
-import { Link } from 'react-router-dom'
-import styles from './Button.module.css'
+import type { ButtonHTMLAttributes } from "react";
+import { Link } from "react-router-dom";
+import styles from "./Button.module.css";
 
 /**
  * The one button style for the whole app.
@@ -10,40 +10,45 @@ import styles from './Button.module.css'
  *   <Button variant="outline">Open</Button>             small outlined (table actions)
  *   <Button to="/register">Sign up</Button>             renders a link that looks like a button
  */
-type ButtonVariant = 'primary' | 'secondary' | 'outline'
+type ButtonVariant = "primary" | "secondary" | "outline";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant
+  variant?: ButtonVariant;
   /** Full-width, taller button (used on the login form). */
-  fullWidth?: boolean
+  fullWidth?: boolean;
   /** If set, renders a react-router <Link> to this path instead of a <button>. */
-  to?: string
+  to?: string;
 }
 
 export function Button({
-  variant = 'primary',
+  variant = "primary",
   fullWidth = false,
   to,
   className,
-  type = 'button',
+  type = "button",
   children,
   ...buttonProps
 }: ButtonProps) {
-  const classes = [styles.button, styles[variant], fullWidth && styles.fullWidth, className]
+  const classes = [
+    styles.button,
+    styles[variant],
+    fullWidth && styles.fullWidth,
+    className,
+  ]
     .filter(Boolean)
-    .join(' ')
+    .join(" ");
 
   if (to) {
     return (
       <Link to={to} className={classes}>
         {children}
       </Link>
-    )
+    );
   }
 
   return (
     <button type={type} className={classes} {...buttonProps}>
       {children}
     </button>
-  )
+  );
 }

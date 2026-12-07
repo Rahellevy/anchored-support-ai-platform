@@ -6,14 +6,14 @@ namespace anchored.Models;
 public enum MatchType
 {
     Phrase,
-    Llm
+    Llm,
 }
 
 public enum Severity
 {
     Low,
     Medium,
-    High
+    High,
 }
 
 /// <summary>A configurable red flag: a phrase regex or llm match, when matched, alerts a clinician.</summary>

@@ -28,7 +28,8 @@ public static class AuthEndpoints
     private static async Task<Results<Created<UserResponse>, ValidationProblem, BadRequest<string>>> Register(
         RegisterRequest registerRequest,
         UserManager<AppUser> userManager,
-        AppDbContext db)
+        AppDbContext db
+    )
     {
         var newUser = new AppUser
         {
@@ -53,12 +54,14 @@ public static class AuthEndpoints
         }
 
         await userManager.AddToRoleAsync(user, Roles.Patient); // Possibly wait for admin approval
-        db.PatientProfiles.Add(new PatientProfile
-        {
-            UserId = user.Id,
-            User = user,
-            // DateOfBirth = registerRequest.DateOfBirth,
-        });
+        db.PatientProfiles.Add(
+            new PatientProfile
+            {
+                UserId = user.Id,
+                User = user,
+                // DateOfBirth = registerRequest.DateOfBirth,
+            }
+        );
 
         await db.SaveChangesAsync();
         await tx.CommitAsync();
@@ -69,10 +72,15 @@ public static class AuthEndpoints
     public static async Task<Results<Ok<UserResponse>, UnauthorizedHttpResult, BadRequest<string>>> Login(
         LoginRequest loginRequest,
         SignInManager<AppUser> signInManager,
-        UserManager<AppUser> userManager)
+        UserManager<AppUser> userManager
+    )
     {
         var loginResult = await signInManager.PasswordSignInAsync(
-            loginRequest.Email, loginRequest.Password, false, false);
+            loginRequest.Email,
+            loginRequest.Password,
+            false,
+            false
+        );
 
         if (!loginResult.Succeeded)
         {
@@ -88,8 +96,10 @@ public static class AuthEndpoints
         return TypedResults.Ok(await ToResponse(user, userManager));
     }
 
-    public static async Task<Results<Ok<UserResponse>, UnauthorizedHttpResult>> Me(ClaimsPrincipal claimsPrincipal,
-        UserManager<AppUser> userManager)
+    public static async Task<Results<Ok<UserResponse>, UnauthorizedHttpResult>> Me(
+        ClaimsPrincipal claimsPrincipal,
+        UserManager<AppUser> userManager
+    )
     {
         var user = await userManager.GetUserAsync(claimsPrincipal);
         return user is null ? TypedResults.Unauthorized() : TypedResults.Ok(await ToResponse(user, userManager));
@@ -105,9 +115,5 @@ public static class AuthEndpoints
         new(user.Id, user.Email!, user.FirstName, user.LastName, await userManager.GetRolesAsync(user));
 
     public static Dictionary<string, string[]> ToErrors(IdentityResult result) =>
-        result
-            .Errors
-            .GroupBy(e => e.Code)
-            .ToDictionary(g => g.Key, g => g.Select(e => e.Description)
-                .ToArray());
+        result.Errors.GroupBy(e => e.Code).ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
 }

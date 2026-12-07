@@ -13,7 +13,7 @@ public static class KnowledgeBaseFeature
         services.AddSingleton<KbIngestionQueue>();
         services.AddScoped<KbIngestionService>();
         services.AddHostedService<KbIngestionWorker>();
-        
+
         services.AddSingleton(sp =>
         {
             var o = sp.GetRequiredService<IOptions<OpenAiOptions>>().Value;

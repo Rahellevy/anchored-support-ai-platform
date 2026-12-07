@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.HttpOverrides;
 using System.Text.Json.Serialization;
 using anchored;
 using anchored.Data;
@@ -10,9 +9,9 @@ using anchored.Hubs;
 using anchored.Models;
 using anchored.Setup;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,18 +33,15 @@ try
     // Shared infrastructure
     builder.Services.AddDbContext<AppDbContext>(options =>
     {
-        options.UseNpgsql(
-            builder.Configuration.GetConnectionString("Default"),
-            npsql => npsql.UseVector()
-        );
+        options.UseNpgsql(builder.Configuration.GetConnectionString("Default"), npsql => npsql.UseVector());
     });
 
-    builder.Services.AddDataProtection()
-        .SetApplicationName("Anchored Support Services - Clinician AI");
+    builder.Services.AddDataProtection().SetApplicationName("Anchored Support Services - Clinician AI");
 
-
-    builder.Services.AddSignalR()
-        .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));;
+    builder
+        .Services.AddSignalR()
+        .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    ;
     // Caddy (HTTPS) → nginx → this app over plain HTTP. Trust their X-Forwarded-* headers so the app knows the
     // browser used HTTPS (the auth cookie then gets the Secure flag). Safe because only the Docker network
     // can reach this container; its port isn't published.
@@ -62,13 +58,13 @@ try
         o.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 
-    builder.Services.AddOptions<OpenAiOptions>()
+    builder
+        .Services.AddOptions<OpenAiOptions>()
         .BindConfiguration(OpenAiOptions.Section)
         .ValidateDataAnnotations()
         .ValidateOnStart();
 
-    builder.Services.AddOptions<AiPricingOptions>()
-        .BindConfiguration(AiPricingOptions.Section);
+    builder.Services.AddOptions<AiPricingOptions>().BindConfiguration(AiPricingOptions.Section);
 
     builder.Services.AddScoped<AiUsageRecorder>();
 
@@ -101,7 +97,6 @@ try
     app.MapHealthChecks("/health").ShortCircuit();
 
     app.Run();
-
 }
 catch (Exception ex) when (ex is not HostAbortedException)
 {

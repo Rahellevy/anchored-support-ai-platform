@@ -18,7 +18,7 @@ public class Conversation
 public enum MessageSender
 {
     Patient,
-    Assistant
+    Assistant,
 }
 
 public class Message
@@ -27,6 +27,7 @@ public class Message
     public Guid ConversationId { get; set; }
     public Conversation Conversation { get; set; } = null!;
     public MessageSender Sender { get; set; }
+
     [MaxLength(40000)]
     public string Content { get; set; } = null!;
     public DateTimeOffset SentAt { get; set; } = DateTimeOffset.UtcNow;
@@ -38,7 +39,8 @@ public record ConversationDetailDto(
     string PatientName,
     List<MessageDto> Messages,
     bool Reviewed,
-    string Summary);
+    string Summary
+);
 
 public record MessageDto(Guid Id, Guid ConversationId, MessageSender Sender, string Content, DateTimeOffset SentAt)
 {
@@ -56,11 +58,9 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
     {
         builder.ToTable("conversations");
         builder.HasKey(c => c.Id);
-        builder.HasOne(c => c.Patient)
-            .WithMany()
-            .HasForeignKey(c => c.PatientId)
-            .OnDelete(DeleteBehavior.Restrict);
-        builder.HasMany<Message>(m => m.Messages)
+        builder.HasOne(c => c.Patient).WithMany().HasForeignKey(c => c.PatientId).OnDelete(DeleteBehavior.Restrict);
+        builder
+            .HasMany<Message>(m => m.Messages)
             .WithOne(m => m.Conversation)
             .HasForeignKey(m => m.ConversationId)
             .OnDelete(DeleteBehavior.Cascade);
@@ -75,12 +75,8 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
     {
         builder.ToTable("messages");
         builder.HasKey(m => m.Id);
-        builder.Property(m => m.Content)
-            .HasMaxLength(4000)
-            .IsRequired();
-        builder.Property(m => m.Sender)
-            .HasConversion<string>()
-            .HasMaxLength(20);
+        builder.Property(m => m.Content).HasMaxLength(4000).IsRequired();
+        builder.Property(m => m.Sender).HasConversion<string>().HasMaxLength(20);
         builder.HasIndex(m => new { m.ConversationId, m.SentAt });
     }
 }

@@ -5,20 +5,25 @@
  * @type {import('jest').Config}
  */
 export default {
-    testEnvironment: 'jsdom',
-    setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
-    transform: {
-        '^.+\\.(t|j)sx?$': [
-            '@swc/jest',
-            { jsc: { parser: { syntax: 'typescript', tsx: true }, transform: { react: { runtime: 'automatic' } } } },
-        ],
-    },
-    moduleNameMapper: {
-        // CSS modules: styles.badge → "badge", so tests can still find class names
-        '\\.css$': 'identity-obj-proxy',
-        // Images/fonts imported by components
-        '\\.(png|jpe?g|gif|svg|webp|woff2?)$': '<rootDir>/test/fileStub.js',
-    },
-    // Code that reads import.meta.env (api/mockMode.ts) can't run under Jest: mock the hook or api module instead.
-    testPathIgnorePatterns: ['/node_modules/', '/dist/'],
-}
+  testEnvironment: "jsdom",
+  setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+  transform: {
+    "^.+\\.(t|j)sx?$": [
+      "@swc/jest",
+      {
+        jsc: {
+          parser: { syntax: "typescript", tsx: true },
+          transform: { react: { runtime: "automatic" } },
+        },
+      },
+    ],
+  },
+  moduleNameMapper: {
+    // CSS modules: styles.badge → "badge", so tests can still find class names
+    "\\.css$": "identity-obj-proxy",
+    // Images/fonts imported by components
+    "\\.(png|jpe?g|gif|svg|webp|woff2?)$": "<rootDir>/test/fileStub.js",
+  },
+  // Code that reads import.meta.env (api/mockMode.ts) can't run under Jest: mock the hook or api module instead.
+  testPathIgnorePatterns: ["/node_modules/", "/dist/"],
+};

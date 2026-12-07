@@ -1,6 +1,6 @@
-import { Button } from '../../components/Button'
-import { CrisisHelp } from '../../components/CrisisHelp'
-import styles from './chat.module.css'
+import { Button } from "../../components/Button";
+import { CrisisHelp } from "../../components/CrisisHelp";
+import styles from "./chat.module.css";
 
 /**
  * The first-chat disclosure, shown at the top of the chat until the patient presses "Got it".
@@ -8,12 +8,16 @@ import styles from './chat.module.css'
  * the message box is disabled and the server refuses messages.
  */
 interface FirstChatNoticeProps {
-  therapistName: string | null
-  onAccept: () => void
-  isSaving: boolean
+  therapistName: string | null;
+  onAccept: () => void;
+  isSaving: boolean;
 }
 
-export function FirstChatNotice({ therapistName, onAccept, isSaving }: FirstChatNoticeProps) {
+export function FirstChatNotice({
+  therapistName,
+  onAccept,
+  isSaving,
+}: FirstChatNoticeProps) {
   return (
     <section className={styles.notice} aria-labelledby="notice-title">
       <p className={styles.eyebrow} id="notice-title">
@@ -25,15 +29,15 @@ export function FirstChatNotice({ therapistName, onAccept, isSaving }: FirstChat
         </li>
         <li>
           This conversation is <strong>not private from your therapist</strong>
-          {therapistName ? `, ${therapistName}` : ''}.
+          {therapistName ? `, ${therapistName}` : ""}.
         </li>
         <li>Authorized Anchored staff may also have access.</li>
         <li>Messages are checked for warning signs set by Anchored.</li>
       </ul>
       <CrisisHelp />
       <Button variant="outline" onClick={onAccept} disabled={isSaving}>
-        {isSaving ? 'Saving…' : 'Got it'}
+        {isSaving ? "Saving…" : "Got it"}
       </Button>
     </section>
-  )
+  );
 }

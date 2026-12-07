@@ -6,7 +6,7 @@ namespace anchored.Models;
 public enum AlertStatus
 {
     Open,
-    Acknowledged
+    Acknowledged,
 }
 
 public class Alert
@@ -39,7 +39,7 @@ public record AlertDto(
     string RuleName,
     MatchType MatchType,
     Severity Severity,
-    string? Reason, 
+    string? Reason,
     string FlaggedText,
     int RelatedMessages,
     AlertStatus Status,
@@ -58,19 +58,18 @@ public class AlertsConfiguration : IEntityTypeConfiguration<Alert>
         builder.Property(a => a.MatchType).HasConversion<string>().HasMaxLength(20);
         builder.Property(a => a.Reason).HasMaxLength(500);
 
-        builder.HasOne(a => a.Patient).WithMany().HasForeignKey(a => a.PatientId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne<Conversation>().WithMany().HasForeignKey(a => a.ConversationId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(a => a.Message).WithMany().HasForeignKey(a => a.MessageId)
-            .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(a => a.Rule).WithMany().HasForeignKey(a => a.RuleId)
-            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne(a => a.Patient).WithMany().HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<Conversation>().WithMany().HasForeignKey(a => a.ConversationId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(a => a.Message).WithMany().HasForeignKey(a => a.MessageId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(a => a.Rule).WithMany().HasForeignKey(a => a.RuleId).OnDelete(DeleteBehavior.SetNull);
 
         builder.HasIndex(a => new { a.PatientId, a.Status });
-        builder.HasIndex(a => new { a.ConversationId, a.RuleId, a.Status });
+        builder.HasIndex(a => new
+        {
+            a.ConversationId,
+            a.RuleId,
+            a.Status,
+        });
         builder.HasIndex(a => a.RaisedAt);
     }
 }
-    
-

@@ -6,7 +6,11 @@
   flex-direction: column;
   height: 100dvh;
   background:
-    radial-gradient(ellipse 70% 50% at 85% 0%, rgb(var(--color-rose-rgb) / 0.35), transparent 70%),
+    radial-gradient(
+      ellipse 70% 50% at 85% 0%,
+      rgb(var(--color-rose-rgb) / 0.35),
+      transparent 70%
+    ),
     var(--bg-page);
 }
 

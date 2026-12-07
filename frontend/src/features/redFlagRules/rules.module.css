@@ -181,6 +181,9 @@ textarea.input {
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: minmax(0, 1fr); /* minmax(0, …) lets wide tables scroll instead of widening the page */
+    grid-template-columns: minmax(
+      0,
+      1fr
+    ); /* minmax(0, …) lets wide tables scroll instead of widening the page */
   }
 }
